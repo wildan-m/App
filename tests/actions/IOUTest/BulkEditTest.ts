@@ -4,7 +4,7 @@ import CONST from '@src/CONST';
 import * as API from '@src/libs/API';
 import {WRITE_COMMANDS} from '@src/libs/API/types';
 import ONYXKEYS from '@src/ONYXKEYS';
-import type {Policy, Report, ReportActions} from '@src/types/onyx';
+import type {Policy, Report, ReportAction, ReportActions} from '@src/types/onyx';
 import type Transaction from '@src/types/onyx/Transaction';
 
 import type {OnyxCollection} from 'react-native-onyx';
@@ -3212,8 +3212,8 @@ describe('actions/IOU/BulkEdit', () => {
                             }),
                         }),
                     ]),
-                    successData: [expect.objectContaining({key: transactionKey, value: {pendingFields: {attendees: null}}})],
-                    failureData: [
+                    successData: expect.arrayContaining([expect.objectContaining({key: transactionKey, value: {pendingFields: {attendees: null}}})]),
+                    failureData: expect.arrayContaining([
                         expect.objectContaining({
                             key: transactionKey,
                             value: expect.objectContaining({
@@ -3222,9 +3222,27 @@ describe('actions/IOU/BulkEdit', () => {
                                 errorFields: expect.objectContaining({attendees: anyError}),
                             }),
                         }),
-                    ],
+                    ]),
                 }),
             );
+
+            // Then each command carries its own MODIFIED_EXPENSE action, so the attendees change is described exactly once
+            const threadActionsKey = `${ONYXKEYS.COLLECTION.REPORT_ACTIONS}${transactionThreadReportID}`;
+            const genericParams = writeSpy.mock.calls.at(0)?.[1] as {reportActionID: string};
+            const attendeesParams = writeSpy.mock.calls.at(1)?.[1] as {reportActionID?: string};
+            expect(attendeesParams.reportActionID).toEqual(expect.any(String));
+            expect(attendeesParams.reportActionID).not.toBe(genericParams.reportActionID);
+
+            const findThreadActions = (callIndex: number) =>
+                (writeSpy.mock.calls.at(callIndex)?.[2] as {optimisticData: Array<{key: string; value: Record<string, ReportAction>}>}).optimisticData.find(
+                    (update) => update.key === threadActionsKey,
+                )?.value;
+            const genericAction = findThreadActions(0)?.[genericParams.reportActionID];
+            const attendeesAction = attendeesParams.reportActionID ? findThreadActions(1)?.[attendeesParams.reportActionID] : undefined;
+            expect(genericAction?.originalMessage).toEqual(expect.objectContaining({category: 'Meals'}));
+            expect(genericAction?.originalMessage).not.toHaveProperty('newAttendees');
+            expect(attendeesAction?.originalMessage).toEqual(expect.objectContaining({newAttendees: nextAttendees}));
+            expect(attendeesAction?.originalMessage).not.toHaveProperty('category');
 
             writeSpy.mockRestore();
             canEditFieldSpy.mockRestore();

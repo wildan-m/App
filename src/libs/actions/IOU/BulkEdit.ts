@@ -723,9 +723,15 @@ function updateMultipleMoneyRequests({
             }
         }
 
+        const hasGenericUpdates = Object.keys(updates).length > 0;
+
+        // When both commands are sent, each one gets its own MODIFIED_EXPENSE action, so the generic one must not describe attendees.
+        const isAttendeesActionSeparate = hasGenericUpdates && hasAttendeesUpdate;
+        const reportActionChanges = isAttendeesActionSeparate ? genericChanges : transactionChanges;
+
         // To build proper offline update message, we need to include the currency
         const optimisticTransactionChanges =
-            transactionChanges?.amount !== undefined && !transactionChanges?.currency ? {...transactionChanges, currency: getCurrency(transaction)} : transactionChanges;
+            reportActionChanges?.amount !== undefined && !reportActionChanges?.currency ? {...reportActionChanges, currency: getCurrency(transaction)} : reportActionChanges;
 
         // Build optimistic modified expense report action
         const optimisticReportAction = buildOptimisticModifiedExpenseReportAction(
@@ -735,8 +741,42 @@ function updateMultipleMoneyRequests({
             isFromExpenseReport,
             transactionPolicy,
             delegateAccountID,
-            updatedTransaction,
+            isAttendeesActionSeparate ? genericUpdatedTransaction : updatedTransaction,
         );
+
+        // UpdateMoneyRequestAttendees does not create transaction threads, so its action is only built for a thread that already exists.
+        const attendeesReportActionID = isAttendeesActionSeparate && transactionThreadReportID && !didCreateThreadInThisIteration ? NumberUtils.rand64() : undefined;
+        if (attendeesReportActionID) {
+            const attendeesReportAction = buildOptimisticModifiedExpenseReportAction(
+                transactionThread ? {...transactionThread, lastVisibleActionCreated: optimisticReportAction.created} : transactionThread,
+                transaction,
+                {attendees: updatedAttendees},
+                isFromExpenseReport,
+                transactionPolicy,
+                delegateAccountID,
+                updatedTransaction,
+            );
+            attendeesOptimisticData.push({
+                onyxMethod: Onyx.METHOD.MERGE,
+                key: `${ONYXKEYS.COLLECTION.REPORT_ACTIONS}${transactionThreadReportID}`,
+                value: {[attendeesReportActionID]: {...attendeesReportAction, reportActionID: attendeesReportActionID}},
+            });
+            attendeesSuccessData.push({
+                onyxMethod: Onyx.METHOD.MERGE,
+                key: `${ONYXKEYS.COLLECTION.REPORT_ACTIONS}${transactionThreadReportID}`,
+                value: {[attendeesReportActionID]: {pendingAction: null}},
+            });
+            attendeesFailureData.push({
+                onyxMethod: Onyx.METHOD.MERGE,
+                key: `${ONYXKEYS.COLLECTION.REPORT_ACTIONS}${transactionThreadReportID}`,
+                value: {
+                    [attendeesReportActionID]: {
+                        pendingAction: CONST.RED_BRICK_ROAD_PENDING_ACTION.ADD,
+                        errors: getMicroSecondOnyxErrorWithTranslationKey('iou.error.genericEditFailureMessage'),
+                    },
+                },
+            });
+        }
 
         const reportIDForTracking = iouReport?.reportID;
         const priorOptimisticTransactions = reportIDForTracking ? (optimisticTransactionsByReportID[reportIDForTracking] ?? {}) : {};
@@ -911,8 +951,6 @@ function updateMultipleMoneyRequests({
             failureData: attendeesFailureData,
         };
 
-        const hasGenericUpdates = Object.keys(updates).length > 0;
-
         if (hasGenericUpdates) {
             writeBulkEditMoneyRequest(
                 {
@@ -932,6 +970,7 @@ function updateMultipleMoneyRequests({
                     // UpdateMoneyRequestAttendees does not create transaction threads. Only attach
                     // reportActionID when a real thread already exists (not one we just seeded locally).
                     ...(!hasGenericUpdates && !didCreateThreadInThisIteration ? {reportActionID: modifiedExpenseReportActionID} : {}),
+                    ...(attendeesReportActionID ? {reportActionID: attendeesReportActionID} : {}),
                     attendees: serializedAttendees,
                 },
                 // When attendees are the only change there is no UpdateMoneyRequest to carry the shared updates.
