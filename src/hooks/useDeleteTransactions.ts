@@ -129,8 +129,18 @@ function useDeleteTransactions({report, reportActions, policy}: UseDeleteTransac
 
         const originalTransaction = allTransactions?.[`${ONYXKEYS.COLLECTION.TRANSACTION}${transaction.comment?.originalTransactionID}`];
         const isSelfDMSplit = isSelfDM(report) || (!!selfDMReportID && transaction.reportID === CONST.REPORT.UNREPORTED_REPORT_ID);
-        const hasMultipleSplits = getChildTransactions(allTransactions, originalTransaction?.transactionID).length > 1;
-        if (!shouldRedirectDeleteToSplitExpenseEdit(transaction, originalTransaction, isSelfDMSplit) || (!hasMultipleSplits && isPerDiemRequestTransactionUtils(originalTransaction))) {
+        // Only siblings in reports that are not yet submitted can absorb the deleted amount, so skip the edit flow when none remain
+        const hasEditableSiblingSplits = getChildTransactions(allTransactions, originalTransaction?.transactionID).some((childTransaction) => {
+            if (childTransaction?.transactionID === transaction.transactionID) {
+                return false;
+            }
+            const childTransactionReport = allReports?.[`${ONYXKEYS.COLLECTION.REPORT}${childTransaction?.reportID}`];
+            return (childTransactionReport?.statusNum ?? 0) < CONST.REPORT.STATUS_NUM.SUBMITTED;
+        });
+        if (
+            !shouldRedirectDeleteToSplitExpenseEdit(transaction, originalTransaction, isSelfDMSplit) ||
+            (!hasEditableSiblingSplits && isPerDiemRequestTransactionUtils(originalTransaction))
+        ) {
             return undefined;
         }
 
