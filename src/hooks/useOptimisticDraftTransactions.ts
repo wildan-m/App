@@ -11,11 +11,13 @@ import useTransactionDraftValues from './useTransactionDraftValues';
  * If the draft transaction in Onyx data does not exist
  * or contains only a single transaction, it will fallback to the provided transaction.
  * Otherwise, it will use the draft transactions from Onyx data.
+ * Drafts without a currency were never initialized and can't be submitted, so they are ignored.
  */
 const useOptimisticDraftTransactions = (transaction: OnyxEntry<Transaction>) => {
     const optimisticTransactions = useTransactionDraftValues();
+    const initializedDraftTransactions = optimisticTransactions.filter((value): value is Transaction => !!value?.currency);
 
-    const allTransactions = optimisticTransactions && optimisticTransactions.length > 1 ? optimisticTransactions : [transaction];
+    const allTransactions = initializedDraftTransactions.length > 1 ? initializedDraftTransactions : [transaction];
     const transactions = allTransactions.filter((value): value is Transaction => !!value);
 
     const optimisticDraftTransactions = [transactions, optimisticTransactions];
