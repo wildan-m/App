@@ -674,6 +674,8 @@ const WRITE_COMMANDS = {
     UPDATE_DIGITS_SYNC_TRAVEL_BILLING_SETTLEMENTS: 'UpdateDigitsSyncTravelBillingSettlements',
     UPDATE_DIGITS_TRAVEL_BILLING_SETTLEMENTS_ACCOUNT: 'UpdateDigitsTravelBillingSettlementsAccount',
     UPDATE_DIGITS_TRAVEL_BILLING_PAYABLE_ACCOUNT: 'UpdateDigitsTravelBillingPayableAccount',
+    UPDATE_COUNT_ENABLE_NEW_CATEGORIES: 'UpdateCountEnableNewCategories',
+    UPDATE_COUNT_FIELD_MAPPING: 'UpdateCountFieldMapping',
     UPDATE_ZOHO_BOOKS_SUBSIDIARY: 'UpdateZohoBooksSubsidiary',
     UPDATE_ZOHO_BOOKS_FIELD_MAPPING: 'UpdateZohoBooksFieldMapping',
     UPDATE_ZOHO_BOOKS_ENABLE_NEW_CATEGORIES: 'UpdateZohoBooksEnableNewCategories',
@@ -1502,6 +1504,8 @@ type WriteCommandParameters = {
     [WRITE_COMMANDS.UPDATE_DIGITS_SYNC_TRAVEL_BILLING_SETTLEMENTS]: Parameters.UpdateDigitsSyncTravelBillingSettlementsParams;
     [WRITE_COMMANDS.UPDATE_DIGITS_TRAVEL_BILLING_SETTLEMENTS_ACCOUNT]: Parameters.UpdateDigitsTravelBillingSettlementsAccountParams;
     [WRITE_COMMANDS.UPDATE_DIGITS_TRAVEL_BILLING_PAYABLE_ACCOUNT]: Parameters.UpdateDigitsTravelBillingPayableAccountParams;
+    [WRITE_COMMANDS.UPDATE_COUNT_ENABLE_NEW_CATEGORIES]: Parameters.UpdateCountEnableNewCategoriesParams;
+    [WRITE_COMMANDS.UPDATE_COUNT_FIELD_MAPPING]: Parameters.UpdateCountFieldMappingParams;
     [WRITE_COMMANDS.UPDATE_ZOHO_BOOKS_SUBSIDIARY]: Parameters.UpdateZohoBooksSubsidiaryParams;
     [WRITE_COMMANDS.UPDATE_ZOHO_BOOKS_FIELD_MAPPING]: Parameters.UpdateZohoBooksFieldMappingParams;
     [WRITE_COMMANDS.UPDATE_ZOHO_BOOKS_ENABLE_NEW_CATEGORIES]: Parameters.UpdateZohoBooksEnableNewCategoriesParams;
@@ -1755,6 +1759,8 @@ const READ_COMMANDS = {
     SYNC_POLICY_TO_CAMPFIRE: 'SyncPolicyToCampfire',
     SYNC_POLICY_TO_DIGITS: 'SyncPolicyToDigits',
     CONNECT_POLICY_TO_DIGITS: 'ConnectPolicyToDigits',
+    SYNC_POLICY_TO_COUNT: 'SyncPolicyToCount',
+    CONNECT_POLICY_TO_COUNT: 'ConnectPolicyToCount',
     SYNC_POLICY_TO_ZOHO_BOOKS: 'SyncPolicyToZohoBooks',
     CONNECT_POLICY_TO_ZOHO_BOOKS: 'ConnectPolicyToZohoBooks',
     SYNC_POLICY_TO_BUSINESS_CENTRAL: 'SyncPolicyToBusinessCentral',
@@ -1891,6 +1897,8 @@ type ReadCommandParameters = {
     [READ_COMMANDS.SYNC_POLICY_TO_CAMPFIRE]: Parameters.SyncPolicyToCampfireParams;
     [READ_COMMANDS.SYNC_POLICY_TO_DIGITS]: Parameters.SyncPolicyToDigitsParams;
     [READ_COMMANDS.CONNECT_POLICY_TO_DIGITS]: Parameters.ConnectPolicyToDigitsParams;
+    [READ_COMMANDS.SYNC_POLICY_TO_COUNT]: Parameters.SyncPolicyToCountParams;
+    [READ_COMMANDS.CONNECT_POLICY_TO_COUNT]: Parameters.ConnectPolicyToCountParams;
     [READ_COMMANDS.SYNC_POLICY_TO_ZOHO_BOOKS]: Parameters.SyncPolicyToZohoBooksParams;
     [READ_COMMANDS.CONNECT_POLICY_TO_ZOHO_BOOKS]: Parameters.ConnectPolicyToZohoBooksParams;
     [READ_COMMANDS.SYNC_POLICY_TO_BUSINESS_CENTRAL]: Parameters.SyncPolicyToBusinessCentralParams;

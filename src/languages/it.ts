@@ -8221,6 +8221,8 @@ Il piano Control parte da 9 $ al mese per ogni membro attivo.`,
                         return 'Campfire';
                     case CONST.POLICY.CONNECTIONS.NAME.DIGITS:
                         return 'Digits';
+                    case CONST.POLICY.CONNECTIONS.NAME.COUNT:
+                        return 'COUNT';
                     case CONST.POLICY.CONNECTIONS.NAME.ZOHO_BOOKS:
                         return 'Zoho Books';
                     case CONST.POLICY.CONNECTIONS.NAME.BUSINESS_CENTRAL:
@@ -8493,6 +8495,12 @@ Il piano Control parte da 9 $ al mese per ogni membro attivo.`,
                             return 'Sincronizzazione delle chiusure carta';
                         case 'digitsSyncTravelSettlements':
                             return 'Sincronizzazione dei conguagli di viaggio';
+                        case 'countSyncTitle':
+                            return 'Sincronizzazione dei dati COUNT';
+                        case 'countSyncConnection':
+                            return 'Inizializzazione della connessione a COUNT';
+                        case 'countSyncImportData':
+                            return 'Caricamento dei dati';
                         case 'businessCentralSyncTitle':
                             return 'Sincronizzazione dei dati Dynamics 365 Business Central';
                         case 'businessCentralSyncConnection':
@@ -8542,6 +8550,7 @@ Il piano Control parte da 9 $ al mese per ogni membro attivo.`,
             syncTravelBillingSettlementsNoAutoSyncTooltip: 'Per sbloccare, abilita la sincronizzazione automatica.',
             campfire: 'Campfire',
             digits: 'Digits',
+            count: 'COUNT',
             zohoBooks: 'Zoho Books',
             continuousReconciliationFeedSelection:
                 '<muted-text-label>La Riconciliazione continua è configurata per ogni flusso di carte. Seleziona un flusso per cambiare quello che stai configurando.</muted-text-label>',

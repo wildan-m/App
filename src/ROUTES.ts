@@ -5798,6 +5798,18 @@ const ROUTES = {
         route: 'workspaces/:policyID/accounting/digits/import',
         getRoute: (policyID: string) => `workspaces/${policyID}/accounting/digits/import` as const,
     },
+    POLICY_ACCOUNTING_COUNT_OAUTH: {
+        route: 'workspaces/:policyID/accounting/count/oauth',
+        getRoute: (policyID: string) => `workspaces/${policyID}/accounting/count/oauth` as const,
+    },
+    POLICY_ACCOUNTING_COUNT_EXISTING_CONNECTIONS: {
+        route: 'workspaces/:policyID/accounting/count/existing-connections',
+        getRoute: (policyID: string) => `workspaces/${policyID}/accounting/count/existing-connections` as const,
+    },
+    POLICY_ACCOUNTING_COUNT_IMPORT: {
+        route: 'workspaces/:policyID/accounting/count/import',
+        getRoute: (policyID: string) => `workspaces/${policyID}/accounting/count/import` as const,
+    },
     POLICY_ACCOUNTING_DIGITS_EXPORT: {
         route: 'workspaces/:policyID/accounting/digits/export',
         getRoute: (policyID: string) => `workspaces/${policyID}/accounting/digits/export` as const,

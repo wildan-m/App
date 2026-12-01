@@ -8271,6 +8271,8 @@ Der Control-Tarif beginnt bei 9 $ pro aktivem Mitglied und Monat.`,
                         return 'Campfire';
                     case CONST.POLICY.CONNECTIONS.NAME.DIGITS:
                         return 'Digits';
+                    case CONST.POLICY.CONNECTIONS.NAME.COUNT:
+                        return 'COUNT';
                     case CONST.POLICY.CONNECTIONS.NAME.ZOHO_BOOKS:
                         return 'Zoho Books';
                     case CONST.POLICY.CONNECTIONS.NAME.BUSINESS_CENTRAL:
@@ -8543,6 +8545,12 @@ Der Control-Tarif beginnt bei 9 $ pro aktivem Mitglied und Monat.`,
                             return 'Kartenausgleiche werden synchronisiert';
                         case 'digitsSyncTravelSettlements':
                             return 'Reiseabrechnungen werden synchronisiert';
+                        case 'countSyncTitle':
+                            return 'COUNT-Daten werden synchronisiert';
+                        case 'countSyncConnection':
+                            return 'Verbindung zu COUNT wird initialisiert';
+                        case 'countSyncImportData':
+                            return 'Daten werden geladen';
                         case 'businessCentralSyncTitle':
                             return 'Dynamics 365 Business Central-Daten werden synchronisiert';
                         case 'businessCentralSyncConnection':
@@ -8592,6 +8600,7 @@ Der Control-Tarif beginnt bei 9 $ pro aktivem Mitglied und Monat.`,
             syncTravelBillingSettlementsNoAutoSyncTooltip: 'Zum Entsperren automatische Synchronisierung aktivieren.',
             campfire: 'Campfire',
             digits: 'Digits',
+            count: 'COUNT',
             zohoBooks: 'Zoho Books',
             continuousReconciliationFeedSelection:
                 '<muted-text-label>Die fortlaufende Abstimmung wird pro Kartenfeed konfiguriert. Wählen Sie einen Feed aus, um zu ändern, welchen Sie konfigurieren.</muted-text-label>',

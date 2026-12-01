@@ -8217,6 +8217,8 @@ O plano Control começa em US$ 9 por membro ativo por mês.`,
                         return 'Campfire';
                     case CONST.POLICY.CONNECTIONS.NAME.DIGITS:
                         return 'Digits';
+                    case CONST.POLICY.CONNECTIONS.NAME.COUNT:
+                        return 'COUNT';
                     case CONST.POLICY.CONNECTIONS.NAME.ZOHO_BOOKS:
                         return 'Zoho Books';
                     case CONST.POLICY.CONNECTIONS.NAME.BUSINESS_CENTRAL:
@@ -8489,6 +8491,12 @@ O plano Control começa em US$ 9 por membro ativo por mês.`,
                             return 'Sincronizando liquidações de cartão';
                         case 'digitsSyncTravelSettlements':
                             return 'Sincronizando acertos de viagem';
+                        case 'countSyncTitle':
+                            return 'Sincronizando dados do COUNT';
+                        case 'countSyncConnection':
+                            return 'Inicializando conexão com o COUNT';
+                        case 'countSyncImportData':
+                            return 'Carregando dados';
                         case 'businessCentralSyncTitle':
                             return 'Sincronizando dados do Dynamics 365 Business Central';
                         case 'businessCentralSyncConnection':
@@ -8538,6 +8546,7 @@ O plano Control começa em US$ 9 por membro ativo por mês.`,
             syncTravelBillingSettlementsNoAutoSyncTooltip: 'Para desbloquear, ative a sincronização automática.',
             campfire: 'Campfire',
             digits: 'Digits',
+            count: 'COUNT',
             zohoBooks: 'Zoho Books',
             continuousReconciliationFeedSelection:
                 '<muted-text-label>A Conciliação Contínua é configurada por feed de cartão. Selecione um feed para alterar qual você está configurando.</muted-text-label>',

@@ -8203,6 +8203,8 @@ Het Control-abonnement begint bij $9 per actieve deelnemer per maand.`,
                         return 'Campfire';
                     case CONST.POLICY.CONNECTIONS.NAME.DIGITS:
                         return 'Digits';
+                    case CONST.POLICY.CONNECTIONS.NAME.COUNT:
+                        return 'COUNT';
                     case CONST.POLICY.CONNECTIONS.NAME.ZOHO_BOOKS:
                         return 'Zoho Books';
                     case CONST.POLICY.CONNECTIONS.NAME.BUSINESS_CENTRAL:
@@ -8475,6 +8477,12 @@ Het Control-abonnement begint bij $9 per actieve deelnemer per maand.`,
                             return 'Kaartafrekeningen synchroniseren';
                         case 'digitsSyncTravelSettlements':
                             return 'Reisverrekeningen synchroniseren';
+                        case 'countSyncTitle':
+                            return 'COUNT-gegevens synchroniseren';
+                        case 'countSyncConnection':
+                            return 'Verbinding met COUNT initialiseren';
+                        case 'countSyncImportData':
+                            return 'Gegevens laden';
                         case 'businessCentralSyncTitle':
                             return 'Dynamics 365 Business Central-gegevens synchroniseren';
                         case 'businessCentralSyncConnection':
@@ -8524,6 +8532,7 @@ Het Control-abonnement begint bij $9 per actieve deelnemer per maand.`,
             syncTravelBillingSettlementsNoAutoSyncTooltip: 'Schakel automatisch synchroniseren in om dit te ontgrendelen.',
             campfire: 'Campfire',
             digits: 'Digits',
+            count: 'COUNT',
             zohoBooks: 'Zoho Books',
             continuousReconciliationFeedSelection:
                 '<muted-text-label>Doorlopende afstemming wordt per kaartfeed geconfigureerd. Selecteer een feed om te wijzigen welke je configureert.</muted-text-label>',

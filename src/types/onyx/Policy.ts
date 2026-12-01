@@ -2758,6 +2758,118 @@ type DigitsConnectionsConfig = OnyxCommon.OnyxValueWithOfflineFeedback<
 >;
 
 /**
+ * The COUNT workspace the connection is authorized for.
+ */
+type CountWorkspace = {
+    /** Unique identifier of the workspace. */
+    id: string;
+
+    /** Name of the workspace. */
+    name: string;
+
+    /** Currency the workspace operates in. */
+    currency: string;
+
+    /** Country the workspace operates in. */
+    country: string;
+};
+
+/**
+ * Chart of accounts entry retrieved from COUNT.
+ */
+type CountAccount = {
+    /** Unique identifier of the account. */
+    id: string;
+
+    /** Name of the account. */
+    name: string;
+};
+
+/**
+ * Vendor retrieved from COUNT.
+ */
+type CountVendor = {
+    /** Unique identifier of the vendor. */
+    id: string;
+
+    /** Name of the vendor. */
+    name: string;
+};
+
+/**
+ * Tag group retrieved from COUNT.
+ */
+type CountTagGroup = {
+    /** Unique identifier of the tag group. */
+    id: string;
+
+    /** Name of the tag group. */
+    name: string;
+};
+
+/**
+ * Connection data retrieved from COUNT.
+ */
+type CountConnectionData = {
+    /** The workspace the connection is authorized for. */
+    workspace?: CountWorkspace;
+
+    /** Accounts available in COUNT. */
+    accounts?: CountAccount[];
+
+    /** Vendors available in COUNT. */
+    vendors?: CountVendor[];
+
+    /** Tag groups available in COUNT. */
+    tagGroups?: CountTagGroup[];
+};
+
+/**
+ * Coding configuration used when importing data from COUNT.
+ */
+type CountCoding = {
+    /** Mapping of COUNT tag group IDs to their configured mapping behavior. */
+    fieldMappings?: Record<string, ValueOf<typeof CONST.COUNT_MAPPING_VALUE>>;
+};
+
+/** Offline feedback key for field mapping */
+type CountCodingFieldMappingsOfflineFeedbackKey = `${typeof CONST.COUNT_CONFIG.FIELD_MAPPING_PREFIX}${string}`;
+
+/**
+ * Automatic synchronization settings for COUNT.
+ */
+type CountAutoSync = {
+    /** Whether automatic synchronization is enabled. */
+    enabled: boolean;
+};
+
+/**
+ * Connection config for COUNT. Credentials stay on the server.
+ */
+type CountConnectionsConfig = OnyxCommon.OnyxValueWithOfflineFeedback<
+    {
+        /** Whether the connection has been configured */
+        isConfigured: boolean;
+
+        /** Whether to enable a new Expense Category into Expensify */
+        enableNewCategories: boolean;
+
+        /** Coding settings */
+        coding?: CountCoding;
+
+        /** Auto-sync settings */
+        autoSync?: CountAutoSync;
+
+        /** Collection of errors coming from BE */
+        errors?: OnyxCommon.Errors;
+
+        /** Collection of form field errors  */
+        errorFields?: OnyxCommon.ErrorFields;
+    },
+    CountCodingFieldMappingsOfflineFeedbackKey
+>;
+
+/**
  * An organization configured in Zoho Books.
  */
 type ZohoBooksOrganization = {
@@ -3715,6 +3827,9 @@ type Connections = {
 
     /** Digits integration connection */
     [CONST.POLICY.CONNECTIONS.NAME.DIGITS]: Connection<DigitsConnectionData, DigitsConnectionsConfig>;
+
+    /** COUNT integration connection */
+    [CONST.POLICY.CONNECTIONS.NAME.COUNT]: Connection<CountConnectionData, CountConnectionsConfig>;
 
     /** Zoho Books integration connection */
     [CONST.POLICY.CONNECTIONS.NAME.ZOHO_BOOKS]: Connection<ZohoBooksConnectionData, ZohoBooksConnectionsConfig>;
@@ -4677,6 +4792,13 @@ export type {ZohoBooksAutoSync, ZohoBooksCoding, ZohoBooksConnectionsConfig, Zoh
  * @public
  */
 export type {DigitsAutoSync, DigitsCoding, DigitsConnectionsConfig, DigitsExport, DigitsSync};
+
+/**
+ * The COUNT action module is the only importer of these config types, and Knip ignores that module until workspace screens import it.
+ *
+ * @public
+ */
+export type {CountCoding, CountConnectionsConfig};
 
 /**
  * The Odoo action module and the company selector are the only importers of these types, and the selector arrives in a later release.

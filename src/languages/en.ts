@@ -8954,6 +8954,7 @@ const translations = {
             dualEntry: 'DualEntry',
             campfire: 'Campfire',
             digits: 'Digits',
+            count: 'COUNT',
             zohoBooks: 'Zoho Books',
             businessCentral: 'Dynamics 365 Business Central',
             odoo: 'Odoo',
@@ -8978,6 +8979,8 @@ const translations = {
                         return 'Campfire';
                     case CONST.POLICY.CONNECTIONS.NAME.DIGITS:
                         return 'Digits';
+                    case CONST.POLICY.CONNECTIONS.NAME.COUNT:
+                        return 'COUNT';
                     case CONST.POLICY.CONNECTIONS.NAME.ZOHO_BOOKS:
                         return 'Zoho Books';
                     case CONST.POLICY.CONNECTIONS.NAME.BUSINESS_CENTRAL:
@@ -9263,6 +9266,12 @@ const translations = {
                             return 'Syncing card settlements';
                         case 'digitsSyncTravelSettlements':
                             return 'Syncing travel settlements';
+                        case 'countSyncTitle':
+                            return 'Syncing COUNT data';
+                        case 'countSyncConnection':
+                            return 'Initializing connection to COUNT';
+                        case 'countSyncImportData':
+                            return 'Loading data';
                         case 'businessCentralSyncTitle':
                             return 'Syncing Dynamics 365 Business Central data';
                         case 'businessCentralSyncConnection':

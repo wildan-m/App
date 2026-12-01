@@ -138,6 +138,8 @@ type UnofferedOnboardingAccountingConnection =
     | typeof CONST.POLICY.CONNECTIONS.NAME.BUSINESS_CENTRAL
     | typeof CONST.POLICY.CONNECTIONS.NAME.ZOHO_BOOKS
     | typeof CONST.POLICY.CONNECTIONS.NAME.DIGITS
+    // Still behind the COUNT beta.
+    | typeof CONST.POLICY.CONNECTIONS.NAME.COUNT
     // Still behind the ODOO beta.
     | typeof CONST.POLICY.CONNECTIONS.NAME.ODOO;
 
@@ -755,6 +757,7 @@ const CONST = {
         DUALENTRY: 'DualEntry',
         CAMPFIRE: 'Campfire',
         DIGITS: 'Digits',
+        COUNT: 'COUNT',
         ZOHO_BOOKS: 'Zoho Books',
         BUSINESS_CENTRAL: 'Dynamics 365 Business Central',
         ODOO: 'Odoo',
@@ -1659,6 +1662,7 @@ const CONST = {
         MERGE_DOMAIN_ACCOUNTS: 'mergeDomainAccounts',
         EXPENSE_DEFAULT_CONDITIONS: 'expenseDefaultConditions',
         RECEIPT_SYNC: 'receiptSync',
+        COUNT: 'count',
     },
     OAUTH_CONNECTIONS: {
         PROVIDER: {
@@ -4817,6 +4821,16 @@ const CONST = {
         OTHER_CURRENT_LIABILITIES: 'OtherCurrentLiabilities',
     },
 
+    COUNT_CONFIG: {
+        ENABLE_NEW_CATEGORIES: 'enableNewCategories',
+        FIELD_MAPPING_PREFIX: 'fieldMapping_',
+    },
+
+    COUNT_MAPPING_VALUE: {
+        NONE: 'NONE',
+        TAG: 'TAG',
+    },
+
     ODOO_CONFIG: {
         SUBSIDIARY_ID: 'subsidiaryID',
     },
@@ -5834,6 +5848,7 @@ const CONST = {
                 DUALENTRY: 'dualEntry',
                 CAMPFIRE: 'campfire',
                 DIGITS: 'digits',
+                COUNT: 'count',
                 ZOHO_BOOKS: 'zohoBooks',
                 BUSINESS_CENTRAL: 'businessCentral',
                 EXACT_ONLINE: 'exactOnline',
@@ -5860,6 +5875,7 @@ const CONST = {
                 DUALENTRY: 'dualentry',
                 CAMPFIRE: 'campfire',
                 DIGITS: 'digits',
+                COUNT: 'count',
                 ZOHO_BOOKS: 'zoho-books',
                 BUSINESS_CENTRAL: 'business-central',
                 ODOO: 'odoo',
@@ -5879,6 +5895,7 @@ const CONST = {
                 dualEntry: 'DualEntry',
                 campfire: 'Campfire',
                 digits: 'Digits',
+                count: 'COUNT',
                 zohoBooks: 'Zoho Books',
                 businessCentral: 'Dynamics 365 Business Central',
                 exactOnline: 'Exact Online',
@@ -5912,6 +5929,7 @@ const CONST = {
                     this.NAME.DUALENTRY,
                     this.NAME.DIGITS,
                     this.NAME.CAMPFIRE,
+                    this.NAME.COUNT,
                     this.NAME.ZOHO_BOOKS,
                     this.NAME.BUSINESS_CENTRAL,
                 ] as const;
@@ -5938,6 +5956,7 @@ const CONST = {
                     [this.NAME.DUALENTRY]: 'dualentry',
                     [this.NAME.CAMPFIRE]: 'campfire',
                     [this.NAME.DIGITS]: 'digits',
+                    [this.NAME.COUNT]: 'count',
                     [this.NAME.ZOHO_BOOKS]: 'zohoBooks',
                     [this.NAME.BUSINESS_CENTRAL]: 'businessCentral',
                     // Odoo doesn't import report fields, so nothing is stamped with this origin yet
@@ -6069,6 +6088,9 @@ const CONST = {
                 DIGITS_SYNC_PAYMENTS: 'digitsSyncPayments',
                 DIGITS_SYNC_CARD_SETTLEMENTS: 'digitsSyncCardSettlements',
                 DIGITS_SYNC_TRAVEL_SETTLEMENTS: 'digitsSyncTravelSettlements',
+                COUNT_SYNC_TITLE: 'countSyncTitle',
+                COUNT_SYNC_CONNECTION: 'countSyncConnection',
+                COUNT_SYNC_IMPORT_DATA: 'countSyncImportData',
                 ZOHO_BOOKS_SYNC_TITLE: 'zohoBooksSyncTitle',
                 ZOHO_BOOKS_SYNC_CONNECTION: 'zohoBooksSyncConnection',
                 BUSINESS_CENTRAL_SYNC_TITLE: 'businessCentralSyncTitle',

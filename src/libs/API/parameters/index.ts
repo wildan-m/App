@@ -33,6 +33,7 @@ export type {default as ConnectPolicyToRilletParams} from './ConnectPolicyToRill
 export type {default as ConnectPolicyToDualEntryParams} from './ConnectPolicyToDualEntryParams';
 export type {default as ConnectPolicyToCampfireParams} from './ConnectPolicyToCampfireParams';
 export type {default as ConnectPolicyToDigitsParams} from './ConnectPolicyToDigitsParams';
+export type {default as ConnectPolicyToCountParams} from './ConnectPolicyToCountParams';
 export type {default as ConnectPolicyToZohoBooksParams} from './ConnectPolicyToZohoBooksParams';
 export type {default as ConnectPolicyToBusinessCentralParams} from './ConnectPolicyToBusinessCentralParams';
 export type {default as ConnectPolicyToOdooParams} from './ConnectPolicyToOdooParams';
@@ -111,6 +112,9 @@ export type {default as UpdateCampfireSyncTravelBillingSettlementsParams} from '
 export type {default as UpdateCampfireTravelBillingSettlementsAccountParams} from './UpdateCampfireTravelBillingSettlementsAccountParams';
 export type {default as UpdateCampfireTravelBillingPayableAccountParams} from './UpdateCampfireTravelBillingPayableAccountParams';
 export type {default as SyncPolicyToDigitsParams} from './SyncPolicyToDigitsParams';
+export type {default as SyncPolicyToCountParams} from './SyncPolicyToCountParams';
+export type {default as UpdateCountEnableNewCategoriesParams} from './UpdateCountEnableNewCategoriesParams';
+export type {default as UpdateCountFieldMappingParams} from './UpdateCountFieldMappingParams';
 export type {default as UpdateDigitsFieldMappingParams} from './UpdateDigitsFieldMappingParams';
 export type {default as UpdateDigitsEnableNewCategoriesParams} from './UpdateDigitsEnableNewCategoriesParams';
 export type {default as UpdateDigitsExporterParams} from './UpdateDigitsExporterParams';

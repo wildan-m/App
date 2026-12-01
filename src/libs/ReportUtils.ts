@@ -15081,6 +15081,7 @@ function getIntegrationIcon(
                   | 'DualEntrySquare'
                   | 'CampfireSquare'
                   | 'DigitsSquare'
+                  | 'CountSquare'
                   | 'ZohoBooksSquare'
                   | 'BusinessCentralSquare'
                   | 'OdooSquare'
@@ -15124,6 +15125,9 @@ function getIntegrationIcon(
     }
     if (connectionName === CONST.POLICY.CONNECTIONS.NAME.DIGITS) {
         return expensifyIcons?.DigitsSquare;
+    }
+    if (connectionName === CONST.POLICY.CONNECTIONS.NAME.COUNT) {
+        return expensifyIcons?.CountSquare;
     }
     if (connectionName === CONST.POLICY.CONNECTIONS.NAME.ZOHO_BOOKS) {
         return expensifyIcons?.ZohoBooksSquare;

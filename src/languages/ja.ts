@@ -8106,6 +8106,8 @@ Control プランは、アクティブメンバー1人あたり月額 $9 から�
                         return 'Campfire';
                     case CONST.POLICY.CONNECTIONS.NAME.DIGITS:
                         return 'Digits';
+                    case CONST.POLICY.CONNECTIONS.NAME.COUNT:
+                        return 'COUNT';
                     case CONST.POLICY.CONNECTIONS.NAME.ZOHO_BOOKS:
                         return 'Zoho Books';
                     case CONST.POLICY.CONNECTIONS.NAME.BUSINESS_CENTRAL:
@@ -8379,6 +8381,12 @@ Control プランは、アクティブメンバー1人あたり月額 $9 から�
                             return 'カード精算を同期しています';
                         case 'digitsSyncTravelSettlements':
                             return '出張精算を同期しています';
+                        case 'countSyncTitle':
+                            return 'COUNT データを同期しています';
+                        case 'countSyncConnection':
+                            return 'COUNT への接続を初期化しています';
+                        case 'countSyncImportData':
+                            return 'データを読み込んでいます';
                         case 'businessCentralSyncTitle':
                             return 'Dynamics 365 Business Central データを同期しています';
                         case 'businessCentralSyncConnection':
@@ -8427,6 +8435,7 @@ Control プランは、アクティブメンバー1人あたり月額 $9 から�
             syncTravelBillingSettlementsNoAutoSyncTooltip: 'ロックを解除するには、自動同期を有効にしてください。',
             campfire: 'Campfire',
             digits: 'Digits',
+            count: 'COUNT',
             zohoBooks: 'Zoho Books',
             continuousReconciliationFeedSelection:
                 '<muted-text-label>継続的な照合はカードフィードごとに設定されます。設定するフィードを変更するには、フィードを選択してください。</muted-text-label>',

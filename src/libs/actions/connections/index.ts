@@ -166,6 +166,9 @@ function getSyncConnectionParameters(connectionName: PolicyConnectionName) {
         case CONST.POLICY.CONNECTIONS.NAME.DIGITS: {
             return {readCommand: READ_COMMANDS.SYNC_POLICY_TO_DIGITS, stageInProgress: CONST.POLICY.CONNECTIONS.SYNC_STAGE_NAME.DIGITS_SYNC_CONNECTION};
         }
+        case CONST.POLICY.CONNECTIONS.NAME.COUNT: {
+            return {readCommand: READ_COMMANDS.SYNC_POLICY_TO_COUNT, stageInProgress: CONST.POLICY.CONNECTIONS.SYNC_STAGE_NAME.COUNT_SYNC_CONNECTION};
+        }
         case CONST.POLICY.CONNECTIONS.NAME.ZOHO_BOOKS: {
             return {readCommand: READ_COMMANDS.SYNC_POLICY_TO_ZOHO_BOOKS, stageInProgress: CONST.POLICY.CONNECTIONS.SYNC_STAGE_NAME.ZOHO_BOOKS_SYNC_CONNECTION};
         }
