@@ -24,9 +24,11 @@ import useWindowDimensions from '@hooks/useWindowDimensions';
 
 import ComposerFocusManager from '@libs/ComposerFocusManager';
 import {canUseTouchScreen as canUseTouchScreenCheck} from '@libs/DeviceCapabilities';
+import isHTMLElement from '@libs/isHTMLElement';
 import NarrowPaneContext from '@libs/Navigation/AppNavigator/Navigators/NarrowPaneContext';
 import Overlay from '@libs/Navigation/AppNavigator/Navigators/Overlay';
 import Navigation from '@libs/Navigation/Navigation';
+import suppressFocusRing from '@libs/suppressFocusRing';
 
 import variables from '@styles/variables';
 
@@ -347,7 +349,15 @@ function BaseModal({
     // `bottomDockedDismissButtonRef.current` can be `null` by the time focus-trap reads `initialFocus` (the read is
     // deferred via setTimeout) — e.g. the sheet was dismissed quickly, or a layout change flipped `shouldShowBottomDockedDismissButton`
     // and unmounted the button. focus-trap throws on a `null` (vs `false`) initial focus, so coerce it to `false` ("no initial focus").
-    const modalInitialFocus = shouldShowBottomDockedDismissButton ? () => bottomDockedDismissButtonRef.current ?? false : initialFocus;
+    const getBottomDockedDismissButtonInitialFocus = () => {
+        const dismissButton = bottomDockedDismissButtonRef.current;
+        // The sheet can open without any user interaction, so hide the ring that this automatic focus would otherwise draw.
+        if (isHTMLElement(dismissButton)) {
+            suppressFocusRing(dismissButton);
+        }
+        return dismissButton ?? false;
+    };
+    const modalInitialFocus = shouldShowBottomDockedDismissButton ? getBottomDockedDismissButtonInitialFocus : initialFocus;
 
     return (
         <ModalContext.Provider value={modalContextValue}>
