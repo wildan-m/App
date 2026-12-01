@@ -1153,6 +1153,12 @@ const translations = {
     },
     homePage: {
         toDos: 'To-dos',
+        insightsWidget: {
+            // @context Subtitle of the Home Insights widget, naming the saved date range and the comparison the lighter series draws, e.g. "This month vs previous period".
+            dateVsPreviousPeriod: ({dateLabel}: {dateLabel: string}) => `${dateLabel} vs previous period`,
+            // @context Subtitle of the Home Insights widget, naming the saved date range and the average comparison, e.g. "This month vs average".
+            dateVsAverage: ({dateLabel}: {dateLabel: string}) => `${dateLabel} vs average`,
+        },
         conciergePrompt: {
             goodMorning: ({name}: {name?: string}) => (name ? `Good morning, ${name}.` : 'Good morning.'),
             goodAfternoon: ({name}: {name?: string}) => (name ? `Good afternoon, ${name}.` : 'Good afternoon.'),

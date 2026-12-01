@@ -38,12 +38,12 @@ function InsightsSectionContent() {
     const {translate, dateFnsLocale} = useLocalize();
     const icons = useMemoizedLazyExpensifyIcons(['Expand']);
 
-    const {configs: insightConfigs, date, shouldShowRunningTotal} = useHomeInsightConfigs();
+    const {configs: insightConfigs, insightsQuery, filters, shouldShowRunningTotal} = useHomeInsightConfigs();
     const [selectedKey] = useOnyx(ONYXKEYS.NVP_HOME_SELECTED_INSIGHT);
 
     // The persisted key can name an insight the user is no longer eligible for, so fall back to the first option.
     const config = insightConfigs.find((insightConfig) => insightConfig.key === selectedKey) ?? insightConfigs.at(0);
-    const {queryJSON, groupBy, view, data, state, retry} = useInsightData(config);
+    const {queryJSON, groupBy, view: configuredView, data, state, comparison, retry} = useInsightData(config, insightsQuery, filters);
 
     const onSelectInsight = (key: SearchKey) => {
         if (key === config?.key) {
@@ -58,7 +58,18 @@ function InsightsSectionContent() {
 
     const navigateToInsights = () => Navigation.navigate(ROUTES.INSIGHTS.getRoute(CONST.INSIGHTS.DASHBOARD.SPEND));
 
+    // Compare swaps a donut for bars, the same as the chart's card on the Insights page
+    const view = comparison && configuredView === CONST.SEARCH.VIEW.PIE ? CONST.SEARCH.VIEW.BAR : configuredView;
     const showRunningTotal = shouldShowRunningTotal && config.key === CONST.INSIGHTS.GRAPH.SPEND_OVER_TIME && view === CONST.SEARCH.VIEW.LINE;
+
+    // Home has no Compare pill, so the date subtitle says what the lighter series is
+    const dateLabel = getInsightsDateLabel(filters.date, translate, dateFnsLocale);
+    let subtitle = dateLabel;
+    if (filters.compare === CONST.SEARCH.COMPARE.PREVIOUS_PERIOD) {
+        subtitle = translate('homePage.insightsWidget.dateVsPreviousPeriod', {dateLabel});
+    } else if (filters.compare === CONST.SEARCH.COMPARE.AVERAGE) {
+        subtitle = translate('homePage.insightsWidget.dateVsAverage', {dateLabel});
+    }
 
     const widget = (
         <WidgetContainer
@@ -74,7 +85,7 @@ function InsightsSectionContent() {
                         style={styles.textSupporting}
                         numberOfLines={1}
                     >
-                        {getInsightsDateLabel(date, translate, dateFnsLocale)}
+                        {subtitle}
                     </Text>
                 </>
             }
@@ -107,6 +118,7 @@ function InsightsSectionContent() {
                         groupBy={groupBy}
                         data={data}
                         isLoading={state === INSIGHTS_CHART_STATE.LOADING}
+                        comparison={comparison}
                         shouldShowRunningTotal={showRunningTotal}
                         shouldShowSinglePointAsBar
                         shouldUseResponsiveLabels

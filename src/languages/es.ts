@@ -1033,6 +1033,10 @@ const translations: TranslationDeepObject<typeof en> = {
     },
     homePage: {
         toDos: 'Tareas pendientes',
+        insightsWidget: {
+            dateVsPreviousPeriod: ({dateLabel}: {dateLabel: string}) => `${dateLabel} vs periodo anterior`,
+            dateVsAverage: ({dateLabel}: {dateLabel: string}) => `${dateLabel} vs promedio`,
+        },
         timeSensitiveSection: {
             title: 'Requiere atención inmediata',
             ctaFix: 'Corrige',

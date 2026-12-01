@@ -1,13 +1,13 @@
 import useOnyx from '@hooks/useOnyx';
 
-import {buildSearchQueryJSON} from '@libs/SearchQueryUtils';
 import type {SearchTypeMenuItem} from '@libs/SearchUIUtils';
 
 import type {InsightsChartSpec} from '@pages/Insights/dashboardSpecs';
 import INSIGHTS_DASHBOARD_SPECS, {getPoliciesInScope, getVisibleCharts} from '@pages/Insights/dashboardSpecs';
 import type {InsightsFilters} from '@pages/Insights/insightsFilters';
 import {isShowingRunningTotal} from '@pages/Insights/insightsGroupByUtils';
-import {applyInsightsFilters} from '@pages/Insights/insightsQueries';
+import type {InsightsChartQuery, InsightsQuery} from '@pages/Insights/insightsQueries';
+import buildInsightsJsonQuery from '@pages/Insights/insightsQueries';
 import useInsightsFilters from '@pages/Insights/useInsightsFilters';
 
 import CONST from '@src/CONST';
@@ -27,8 +27,10 @@ type HomeInsightGraphKey = Extract<
 
 type HomeInsightChartSpec = InsightsChartSpec & {graphKey: HomeInsightGraphKey};
 
-/** A Home insight, with the label of its item in the title dropdown. */
-type HomeInsightConfig = SearchTypeMenuItem & WithRequiredSentryLabel;
+type HomeInsightChartQuery = InsightsChartQuery & {chart: HomeInsightChartSpec};
+
+/** A Home insight, with the label of its item in the title dropdown and its chart's Spend dashboard queries. */
+type HomeInsightConfig = Pick<SearchTypeMenuItem, 'key' | 'translationPath' | 'icon'> & WithRequiredSentryLabel & {chartQuery: HomeInsightChartQuery};
 
 const HOME_INSIGHT_ICONS: Record<HomeInsightGraphKey, SearchTypeMenuItem['icon']> = {
     [CONST.INSIGHTS.GRAPH.SPEND_OVER_TIME]: 'CalendarSolid',
@@ -46,27 +48,19 @@ const HOME_INSIGHT_SENTRY_LABELS: Record<HomeInsightGraphKey, SentryLabel> = {
     [CONST.INSIGHTS.GRAPH.TOP_TAGS]: CONST.SENTRY_LABEL.HOME_PAGE.INSIGHT_TITLE_DROPDOWN_ITEM.TOP_TAGS,
 };
 
-/** Whether the chart is one Home can show. */
-function isHomeInsightChart(chart: InsightsChartSpec): chart is HomeInsightChartSpec {
-    return chart.graphKey in HOME_INSIGHT_ICONS;
+/** Whether the chart query belongs to a chart Home can show. */
+function isHomeInsightChartQuery(chartQuery: InsightsChartQuery): chartQuery is HomeInsightChartQuery {
+    return chartQuery.chart.graphKey in HOME_INSIGHT_ICONS;
 }
 
-/** Builds a Home insight that queries the same chart as the Insights page. */
-function buildInsightConfigFromChart(chart: HomeInsightChartSpec, filters: InsightsFilters): HomeInsightConfig {
-    const searchQuery = applyInsightsFilters(chart, filters);
-    const searchQueryJSON = buildSearchQueryJSON(searchQuery);
-
+/** Builds a Home insight around the chart's Spend dashboard queries. */
+function buildInsightConfig(chartQuery: HomeInsightChartQuery): HomeInsightConfig {
     return {
-        key: chart.graphKey,
-        translationPath: chart.titleKey,
-        type: CONST.SEARCH.DATA_TYPES.EXPENSE,
-        icon: HOME_INSIGHT_ICONS[chart.graphKey],
-        sentryLabel: HOME_INSIGHT_SENTRY_LABELS[chart.graphKey],
-        searchQuery,
-        searchQueryJSON,
-        hash: searchQueryJSON?.hash ?? CONST.DEFAULT_NUMBER_ID,
-        similarSearchHash: searchQueryJSON?.similarSearchHash ?? CONST.DEFAULT_NUMBER_ID,
-        recentSearchHash: searchQueryJSON?.recentSearchHash ?? CONST.DEFAULT_NUMBER_ID,
+        key: chartQuery.chart.graphKey,
+        translationPath: chartQuery.chart.titleKey,
+        icon: HOME_INSIGHT_ICONS[chartQuery.chart.graphKey],
+        sentryLabel: HOME_INSIGHT_SENTRY_LABELS[chartQuery.chart.graphKey],
+        chartQuery,
     };
 }
 
@@ -74,7 +68,7 @@ function buildInsightConfigFromChart(chart: HomeInsightChartSpec, filters: Insig
  * Builds the configs for the Home insights the current user should see, in display order.
  * Home's supported charts use the Insights dashboard filters and visibility.
  */
-function useHomeInsightConfigs(): {configs: HomeInsightConfig[]; date: InsightsFilters['date']; shouldShowRunningTotal: boolean} {
+function useHomeInsightConfigs(): {configs: HomeInsightConfig[]; insightsQuery: InsightsQuery | undefined; filters: InsightsFilters; shouldShowRunningTotal: boolean} {
     const [session] = useOnyx(ONYXKEYS.SESSION);
     const [policies] = useOnyx(ONYXKEYS.COLLECTION.POLICY);
     // Home has no tag level picker, so it leaves out the workspaces that would make the filters load and check tag lists.
@@ -82,13 +76,15 @@ function useHomeInsightConfigs(): {configs: HomeInsightConfig[]; date: InsightsF
     // tag level as is, and the Insights page corrects a level that no longer exists.
     const {filters} = useInsightsFilters(CONST.INSIGHTS.DASHBOARD.SPEND);
 
-    const {headlineChart, supportingCharts} = INSIGHTS_DASHBOARD_SPECS[CONST.INSIGHTS.DASHBOARD.SPEND];
-    const configs = getVisibleCharts([headlineChart, ...supportingCharts], getPoliciesInScope(policies, filters.policyIDs), session?.email)
-        .filter(isHomeInsightChart)
-        .map((chart) => buildInsightConfigFromChart(chart, filters));
+    const {supportingCharts} = INSIGHTS_DASHBOARD_SPECS[CONST.INSIGHTS.DASHBOARD.SPEND];
+    const eligibleCharts = getVisibleCharts(supportingCharts, getPoliciesInScope(policies, filters.policyIDs), session?.email);
+    // The request the Spend dashboard builds for the same filters, so Home reads and warms the same dashboard record and chart snapshots, comparison periods and averages included.
+    const insightsQuery = buildInsightsJsonQuery(CONST.INSIGHTS.DASHBOARD.SPEND, filters, eligibleCharts);
+    const configs = insightsQuery ? [insightsQuery.headlineChart, ...insightsQuery.supportingCharts].filter(isHomeInsightChartQuery).map(buildInsightConfig) : [];
     return {
         configs,
-        date: filters.date,
+        insightsQuery,
+        filters,
         shouldShowRunningTotal: isShowingRunningTotal(filters),
     };
 }
