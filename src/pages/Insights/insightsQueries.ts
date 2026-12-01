@@ -121,13 +121,16 @@ function buildChartSnapshotQueryJSON(dashboard: InsightsDashboardID, chart: Insi
 /** Builds the dashboard-wide query the whole page is narrowed by. Keeps the grouping the user picked, Running total included, so reopening the dashboard restores it. `getQueryGroupBy` resolves it to a real bucket for the backend request. */
 function buildInsightsQueryString(filters: InsightsFilters): SearchQueryString {
     // Running total is a display grouping outside the Search grammar, so it isn't a SearchGroupBy. The serializer writes it verbatim and the Insights parser reads it back.
-    return buildQueryStringFromFilterFormValues({
-        ...buildFilterFormValues(filters),
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the serializer accepts any groupBy string, and `parseInsightsFilters` reads `runningTotal` back off the raw query
-        groupBy: filters.groupBy as SearchGroupBy,
-        compare: filters.compare,
-        tagLevel: filters.tagLevel?.toString(),
-    });
+    return buildQueryStringFromFilterFormValues(
+        {
+            ...buildFilterFormValues(filters),
+            // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the serializer accepts any groupBy string, and `parseInsightsFilters` reads `runningTotal` back off the raw query
+            groupBy: filters.groupBy as SearchGroupBy,
+            compare: filters.compare,
+            tagLevel: filters.tagLevel?.toString(),
+        },
+        {fastest: filters.fastestGraphs},
+    );
 }
 
 /** Builds a chart's query with the page's filters applied. Leaves out expenses dated after `lastDay` (yyyy-MM-dd, today unless given) and before `trackedFrom`, the first day the chart's snapshot has data for, so Search lists what the chart plots. Applies to charts on the expense date only. */

@@ -932,6 +932,7 @@ const SENTRY_LABEL = {
         CONTROL_GROUP_BY: 'Insights-ControlGroupBy',
         CONTROL_TAG_LEVEL: 'Insights-ControlTagLevel',
         CONTROL_COMPARE: 'Insights-ControlCompare',
+        CONTROL_RANKING_SORT: 'Insights-ControlRankingSort',
         AI_EXPLAIN: 'Insights-AIExplain',
         DASHBOARD_TAB: 'Insights-DashboardTab',
         CHART_MENU: 'Insights-ChartMenu',
@@ -943,6 +944,7 @@ const SENTRY_LABEL = {
             TAG_LEVEL: 'Insights-ControlPopupApply-TagLevel',
             GROUP_CURRENCY: 'Insights-ControlPopupApply-GroupCurrency',
             COMPARE: 'Insights-ControlPopupApply-Compare',
+            RANKING_SORT: 'Insights-ControlPopupApply-RankingSort',
         },
         CONTROL_POPUP_RESET: {
             WORKSPACE: 'Insights-ControlPopupReset-Workspace',
@@ -950,6 +952,7 @@ const SENTRY_LABEL = {
             TAG_LEVEL: 'Insights-ControlPopupReset-TagLevel',
             GROUP_CURRENCY: 'Insights-ControlPopupReset-GroupCurrency',
             COMPARE: 'Insights-ControlPopupReset-Compare',
+            RANKING_SORT: 'Insights-ControlPopupReset-RankingSort',
         },
         DETAILS_TOP_EXPENSE: 'Insights-DetailsTopExpense',
         DETAILS_TOP_EXPENSES_VIEW_ALL: 'Insights-DetailsTopExpensesViewAll',

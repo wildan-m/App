@@ -1293,9 +1293,9 @@ const translations: TranslationDeepObject<typeof en> = {
         efficiency: '效率',
         workflowEfficiency: '工作流程效率',
         averageProcessingTime: '平均处理时间',
-        longestToSubmit: '提交所用时间最长',
-        slowestToApprove: '审批最慢',
-        mostTimeToPay: '最长付款时间',
+        longestToSubmit: '提交时间',
+        slowestToApprove: '审批时间',
+        mostTimeToPay: '该付款了',
         share: '占比',
         averageDays: '平均天数',
         summary: {
@@ -1342,6 +1342,8 @@ const translations: TranslationDeepObject<typeof en> = {
         },
         flaggedExpenses: '被标记的报销费用',
         noFlaggedExpensesInRange: '此范围内没有被标记的报销费用',
+        people: '人员',
+        rankingSort: {label: '排名依据', slowest: '最慢', fastest: '最快'},
     },
     allSettingsScreen: {
         subscription: '订阅',

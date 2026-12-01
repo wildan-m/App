@@ -1485,9 +1485,17 @@ const translations = {
         efficiency: 'Efficiency',
         workflowEfficiency: 'Workflow efficiency',
         averageProcessingTime: 'Average processing time',
-        longestToSubmit: 'Longest to submit',
-        slowestToApprove: 'Slowest to approve',
-        mostTimeToPay: 'Most time to pay',
+        longestToSubmit: 'Time to submit',
+        slowestToApprove: 'Time to approve',
+        mostTimeToPay: 'Time to pay',
+        // @context Subtitle under the Efficiency ranking graph titles, saying the graphs rank people.
+        people: 'People',
+        rankingSort: {
+            // @context Title of the menu that switches a ranking graph between the slowest and the fastest people.
+            label: 'Rank by',
+            slowest: 'Slowest',
+            fastest: 'Fastest',
+        },
         averageDays: 'Average days',
         runningTotal: 'Running total',
         futureExpensesNotShown: (amount: string) => `Not shown: ${amount} in future expenses.`,

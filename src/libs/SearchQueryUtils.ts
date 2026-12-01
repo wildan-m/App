@@ -1713,6 +1713,8 @@ type BuildQueryStringOptions = {
     sortBy?: string;
     sortOrder?: string;
     limit?: number;
+    /** Ranking graphs whose rows are sorted fastest first. A root key with no filter UI, serialized for the Insights dashboards. */
+    fastest?: string[];
     /** Original query filters, including predicates that cannot fit in a single form field. */
     flatFilters?: QueryFilters;
 };
@@ -2010,6 +2012,10 @@ function buildQueryStringFromFilterFormValues(filterValues: Partial<SearchAdvanc
     const validCompareModes: string[] = Object.values(CONST.SEARCH.COMPARE);
     if (compareValue && validCompareModes.includes(compareValue)) {
         filtersString.push(`${CONST.SEARCH.SYNTAX_ROOT_KEYS.COMPARE}:${sanitizeSearchValue(compareValue)}`);
+    }
+
+    if (options?.fastest?.length) {
+        filtersString.push(`${CONST.SEARCH.SYNTAX_ROOT_KEYS.FASTEST}:${options.fastest.map((value) => sanitizeSearchValue(value)).join(',')}`);
     }
 
     return filtersString.filter(Boolean).join(' ').trim();

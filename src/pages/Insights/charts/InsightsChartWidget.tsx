@@ -29,6 +29,7 @@ import {buildSearchQueryJSON, getDateFilterRange} from '@libs/SearchQueryUtils';
 import InsightsExplainButton from '@pages/Insights/ai/InsightsExplainButton';
 import buildInsightsChartCSV from '@pages/Insights/buildInsightsChartCSV';
 import InsightsGroupByDropdown from '@pages/Insights/controls/InsightsGroupByDropdown';
+import InsightsRankingSortControl from '@pages/Insights/controls/InsightsRankingSortControl';
 import type {InsightsChartSpec, InsightsChartStage, InsightsViolationStage} from '@pages/Insights/dashboardSpecs';
 import INSIGHTS_DASHBOARD_SPECS, {isStackedChart} from '@pages/Insights/dashboardSpecs';
 import {getInsightsDetailsItemParams} from '@pages/Insights/details/insightsDetailsItem';
@@ -120,6 +121,9 @@ type InsightsChartWidgetProps = {
     /** Shows a group-by control in the chart's header when set. Stores the time bucket or Running total the control picks. */
     onGroupByChange?: (update: Partial<InsightsFilters>) => void;
 
+    /** Stores the Slowest/Fastest selection of a ranking chart that offers one */
+    onRankingSortChange?: (update: Partial<InsightsFilters>) => void;
+
     /** Violation stage a chart that offers one counts, left out by other charts */
     violationStage?: InsightsViolationStage;
 
@@ -164,6 +168,7 @@ function InsightsChartWidget({
     supportsDrillIn = true,
     onRetry,
     onGroupByChange,
+    onRankingSortChange,
     violationStage,
     onViolationStageChange,
     asOfDate,
@@ -188,7 +193,7 @@ function InsightsChartWidget({
 
     const efficiencyAverage = getEfficiencyHeadlineAverage(getEfficiencyHeadlineStages(headlineSummary?.current, stages));
     const chartAverage = efficiencyAverage === undefined ? average : {...average, [CONST.SEARCH.CHART_METRIC.DURATION]: efficiencyAverage};
-    const {data, state, comparison} = useInsightsChartData(
+    const {data, state, comparison, totalRankedCount} = useInsightsChartData(
         {chart, queryJSON, snapshot, previousPeriodQueryJSON, previousPeriodSnapshot, averageQueryJSON, averageSnapshot, average: chartAverage, isAverageLoaded, stages, isAwaitingData},
         filters,
     );
@@ -261,6 +266,24 @@ function InsightsChartWidget({
             />
         ) : null;
 
+    // With everyone already on the graph, Fastest would only show the same people in reverse, so the selector stays hidden
+    const isFastest = !!filters.fastestGraphs?.includes(chart.graphKey);
+    const rankingSortControl =
+        chart.hasRankingSortControl && onRankingSortChange && chart.limit !== undefined && (totalRankedCount ?? 0) > chart.limit ? (
+            <InsightsRankingSortControl
+                isFastest={isFastest}
+                onChange={(value) => {
+                    const fastestGraphs = new Set(filters.fastestGraphs ?? []);
+                    if (value === CONST.INSIGHTS.RANKING_SORT.FASTEST) {
+                        fastestGraphs.add(chart.graphKey);
+                    } else {
+                        fastestGraphs.delete(chart.graphKey);
+                    }
+                    onRankingSortChange({fastestGraphs: fastestGraphs.size > 0 ? [...fastestGraphs] : undefined});
+                }}
+            />
+        ) : null;
+
     const explainViolationStage = violationStage ?? chart.violationStage;
     const explainButton =
         state === INSIGHTS_CHART_STATE.READY || isLoading ? (
@@ -325,11 +348,13 @@ function InsightsChartWidget({
         );
     }
 
+    const subtitle = shownViolationStage ? translate(`insightsPage.violationStage.${shownViolationStage}`) : chart.subtitleKey && translate(chart.subtitleKey);
+
     return (
         <WidgetContainer
             title={translate(chart.titleKey)}
             titleContent={
-                shownViolationStage ? (
+                subtitle ? (
                     <>
                         <Text style={styles.getWidgetContainerTitleStyle(theme.text)}>{translate(chart.titleKey)}</Text>
                         <Text
@@ -337,16 +362,17 @@ function InsightsChartWidget({
                             style={styles.textSupporting}
                             numberOfLines={1}
                         >
-                            {translate(`insightsPage.violationStage.${shownViolationStage}`)}
+                            {subtitle}
                         </Text>
                     </>
                 ) : undefined
             }
             titleRightContent={
-                controls.length > 0 || !!groupByControl || !!explainButton || !!headerMenu ? (
+                controls.length > 0 || !!groupByControl || !!rankingSortControl || !!explainButton || !!headerMenu ? (
                     <View style={[styles.flexRow, styles.alignItemsCenter, styles.flexShrink1]}>
                         {controls}
                         {groupByControl}
+                        {rankingSortControl}
                         {explainButton}
                         {headerMenu}
                     </View>

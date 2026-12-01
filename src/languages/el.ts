@@ -1385,9 +1385,9 @@ const translations: TranslationDeepObject<typeof en> = {
         efficiency: 'Αποδοτικότητα',
         workflowEfficiency: 'Αποδοτικότητα ροής εργασιών',
         averageProcessingTime: 'Μέσος χρόνος επεξεργασίας',
-        longestToSubmit: 'Περισσότερος χρόνος για υποβολή',
-        slowestToApprove: 'Πιο αργοί στην έγκριση',
-        mostTimeToPay: 'Περισσότερος χρόνος για πληρωμή',
+        longestToSubmit: 'Ώρα για υποβολή',
+        slowestToApprove: 'Ώρα για έγκριση',
+        mostTimeToPay: 'Ώρα για πληρωμή',
         share: 'Μερίδιο',
         averageDays: 'Μέσος όρος ημερών',
         summary: {
@@ -1434,6 +1434,8 @@ const translations: TranslationDeepObject<typeof en> = {
         },
         flaggedExpenses: 'Επισημασμένες δαπάνες',
         noFlaggedExpensesInRange: 'Δεν υπάρχουν επισημασμένες δαπάνες σε αυτό το εύρος',
+        people: 'Άνθρωποι',
+        rankingSort: {label: 'Κατάταξη ανά', slowest: 'Πιο αργό', fastest: 'Ταχύτερο'},
     },
     allSettingsScreen: {
         subscription: 'Συνδρομή',

@@ -461,6 +461,9 @@ type SearchQueryAST = {
     limit?: number;
     compare?: SearchCompareMode;
 
+    /** Ranking graphs whose rows are sorted fastest first. Display-only, applied client-side, so it never changes what is fetched. */
+    fastest?: string | string[];
+
     /** 1-based position; omitted queries retain full-tag grouping and text matching. */
     tagLevel?: number;
 

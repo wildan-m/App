@@ -1327,9 +1327,9 @@ const translations: TranslationDeepObject<typeof en> = {
         efficiency: '効率',
         workflowEfficiency: 'ワークフロー効率',
         averageProcessingTime: '平均処理時間',
-        longestToSubmit: '提出まで最も長い順',
-        slowestToApprove: '承認が最も遅い',
-        mostTimeToPay: '支払いまで最も時間がかかる',
+        longestToSubmit: '提出期限',
+        slowestToApprove: '承認までの時間',
+        mostTimeToPay: '支払う時間です',
         share: 'シェア割合',
         averageDays: '平均日数',
         summary: {
@@ -1376,6 +1376,8 @@ const translations: TranslationDeepObject<typeof en> = {
         },
         flaggedExpenses: 'フラグ付き経費',
         noFlaggedExpensesInRange: 'この範囲にはフラグ付き経費はありません',
+        people: '人ユーザー',
+        rankingSort: {label: '並び替え 기준', slowest: '最も遅い', fastest: '最速'},
     },
     allSettingsScreen: {
         subscription: 'サブスクリプション',

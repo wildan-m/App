@@ -59,8 +59,9 @@ function useInsightsFilters(dashboard: InsightsDashboardID, shouldSkipFetch?: (n
         ...(dashboard === CONST.INSIGHTS.DASHBOARD.SPEND && {tagLevel: storedFilters.tagLevel ?? CONST.INSIGHTS.DEFAULT_TAG_LEVEL}),
     };
 
-    // What GetInsights fetches, so two selections that fetch the same thing can be told apart from ones that need a new request. Leaves out the display-only parts: the Compare mode every response already covers, and Running total, which resolves to its bucket here.
-    const fetchedQuery = (dashboardFilters: InsightsFilters) => buildInsightsQueryString({...dashboardFilters, groupBy: getQueryGroupBy(dashboardFilters), compare: undefined});
+    // What GetInsights fetches, so two selections that fetch the same thing can be told apart from ones that need a new request. Leaves out the display-only parts: the Compare mode every response already covers, Running total, which resolves to its bucket here, and the ranking graphs' Fastest selections, which only reorder rows already on the device.
+    const fetchedQuery = (dashboardFilters: InsightsFilters) =>
+        buildInsightsQueryString({...dashboardFilters, groupBy: getQueryGroupBy(dashboardFilters), compare: undefined, fastestGraphs: undefined});
 
     const setFilters = (update: Partial<InsightsFilters>) => {
         const next = {...filters, ...update};

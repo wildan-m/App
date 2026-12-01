@@ -1,7 +1,7 @@
 import VictoryTheme from '@components/Charts/VictoryTheme';
 import type {ChartComparison} from '@components/Search/buildChartSeries';
 import CHART_GROUP_BY_CONFIG from '@components/Search/chartGroupByConfig';
-import {getAverageDuration} from '@components/Search/chartMetricValue';
+import {getAverageDuration, hasChartedValue} from '@components/Search/chartMetricValue';
 import useGroupedItems from '@components/Search/hooks/useGroupedItems';
 import type {GroupedItem} from '@components/Search/types';
 
@@ -33,6 +33,9 @@ type InsightsChartData = {
 
     /** What the chart is compared against, set once both it and the chart's own rows are ready */
     comparison?: ChartComparison;
+
+    /** How many people a ranking chart ranks before its row cap, which says whether a Fastest view would differ from the Slowest one. Left out by other charts. */
+    totalRankedCount?: number;
 };
 
 const BLOCKING_STATES = new Set<InsightsChartState>([INSIGHTS_CHART_STATE.LOADING, INSIGHTS_CHART_STATE.ERROR, INSIGHTS_CHART_STATE.OFFLINE]);
@@ -53,7 +56,8 @@ function useInsightsChartData(dashboardChart: InsightsDashboardChart, filters: I
     const {translate} = useLocalize();
     const {isOffline} = useNetwork();
 
-    const groupedData = useGroupedItems(snapshot, queryJSON);
+    // The row cap is applied below instead of inside useGroupedItems, so a ranking chart can count and reorder everyone ranked before capping.
+    const groupedData = useGroupedItems(snapshot, queryJSON && {...queryJSON, limit: undefined});
     const compare = filters.compare;
     const isPreviousPeriod = compare === CONST.SEARCH.COMPARE.PREVIOUS_PERIOD;
     const isTagAverage = compare === CONST.SEARCH.COMPARE.AVERAGE && dashboardChart.chart.graphKey === CONST.INSIGHTS.GRAPH.TOP_TAGS;
@@ -69,14 +73,30 @@ function useInsightsChartData(dashboardChart: InsightsDashboardChart, filters: I
     const sortedData = keepEnabledStageGroups(groupedData, stages);
     const comparedSortedData = keepEnabledStageGroups(comparedGroupedData, stages);
 
+    const limit = queryJSON?.limit;
+    const isRankingSortable = !!chart.hasRankingSortControl && limit !== undefined;
+    // People actually ranked: groups with a plotted duration, counted before the row cap so the selector knows when a Fastest view would differ
+    const rankedData = isRankingSortable ? sortedData?.filter((item) => hasChartedValue(item, rowMetric)) : undefined;
+    const totalRankedCount = rankedData?.length;
+    // With everyone already on the graph, Fastest would only reverse it, so the slowest-first order stays
+    const isShowingFastest = isRankingSortable && !!filters.fastestGraphs?.includes(chart.graphKey) && (totalRankedCount ?? 0) > limit;
+    let currentRows = sortedData;
+    if (isRankingSortable && rankedData) {
+        currentRows = (isShowingFastest ? [...rankedData].reverse() : rankedData).slice(0, limit);
+    } else if (limit !== undefined) {
+        currentRows = sortedData?.slice(0, limit);
+    }
+
     const trackedFrom = getTrackedFrom(snapshot);
     const getDateRange = queryJSON?.groupBy ? CHART_GROUP_BY_CONFIG[queryJSON.groupBy].getDateRange : undefined;
     const keepTrackedBuckets = (items: GroupedItem[]) => (trackedFrom ? items.filter((item) => isBucketTracked(getDateRange?.(item), trackedFrom)) : items);
 
-    const resolvedCurrent = resolveInsightsChartData({snapshot, queryJSON, sortedData, metric: rowMetric, isOffline});
+    const resolvedCurrent = resolveInsightsChartData({snapshot, queryJSON, sortedData: currentRows, metric: rowMetric, isOffline});
     const trackedData = keepTrackedBuckets(resolvedCurrent.data);
     const current: InsightsChartData =
-        resolvedCurrent.state === INSIGHTS_CHART_STATE.READY && trackedData.length === 0 ? {data: [], state: INSIGHTS_CHART_STATE.EMPTY} : {...resolvedCurrent, data: trackedData};
+        resolvedCurrent.state === INSIGHTS_CHART_STATE.READY && trackedData.length === 0
+            ? {data: [], state: INSIGHTS_CHART_STATE.EMPTY, totalRankedCount}
+            : {...resolvedCurrent, data: trackedData, totalRankedCount};
 
     if (current.state === INSIGHTS_CHART_STATE.EMPTY && isAwaitingData) {
         return {data: [], state: INSIGHTS_CHART_STATE.LOADING};

@@ -1338,9 +1338,9 @@ const translations: TranslationDeepObject<typeof en> = {
         efficiency: 'Efficiëntie',
         workflowEfficiency: 'Workflow-efficiëntie',
         averageProcessingTime: 'Gemiddelde verwerkingstijd',
-        longestToSubmit: 'Langste om in te dienen',
-        slowestToApprove: 'Traagst om goed te keuren',
-        mostTimeToPay: 'Meeste tijd om te betalen',
+        longestToSubmit: 'Tijd om in te dienen',
+        slowestToApprove: 'Tijd om goed te keuren',
+        mostTimeToPay: 'Tijd om te betalen',
         share: 'Aandeel',
         averageDays: 'Gemiddeld aantal dagen',
         summary: {
@@ -1387,6 +1387,8 @@ const translations: TranslationDeepObject<typeof en> = {
         },
         flaggedExpenses: 'Gemarkeerde uitgaven',
         noFlaggedExpensesInRange: 'Geen gemarkeerde uitgaven in dit bereik',
+        people: 'Mensen',
+        rankingSort: {label: 'Rangschikken op', slowest: 'Traagste', fastest: 'Snelst'},
     },
     allSettingsScreen: {
         subscription: 'Abonnement',

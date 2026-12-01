@@ -65,6 +65,12 @@ function parseCompare(queryJSON: SearchQueryJSON): Pick<InsightsFilters, 'compar
     return queryJSON.compare ? {compare: queryJSON.compare} : undefined;
 }
 
+function parseFastestGraphs(queryJSON: SearchQueryJSON): Pick<InsightsFilters, 'fastestGraphs'> | undefined {
+    const values = typeof queryJSON.fastest === 'string' ? [queryJSON.fastest] : (queryJSON.fastest ?? []);
+    const fastestGraphs = Object.values(CONST.INSIGHTS.GRAPH).filter((graphKey) => values.includes(graphKey));
+    return fastestGraphs.length > 0 ? {fastestGraphs} : undefined;
+}
+
 /** Reads a dashboard's stored selections. Anything the query doesn't carry is left out, so the caller's defaults show through. */
 function parseInsightsFilters(query: string | undefined): Partial<InsightsFilters> {
     const queryJSON = query ? buildSearchQueryJSON(query) : undefined;
@@ -78,6 +84,7 @@ function parseInsightsFilters(query: string | undefined): Partial<InsightsFilter
         ...parseGroupCurrency(queryJSON),
         ...parseGroupBy(queryJSON, query),
         ...parseCompare(queryJSON),
+        ...parseFastestGraphs(queryJSON),
         ...(queryJSON.tagLevel !== undefined && {tagLevel: queryJSON.tagLevel}),
     };
 }

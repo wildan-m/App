@@ -1,7 +1,7 @@
 import type {SearchCompareMode, SearchDatePreset} from '@components/Search/types';
 
 import CONST from '@src/CONST';
-import type {InsightsDashboardID} from '@src/types/onyx';
+import type {InsightsDashboardID, InsightsGraphKey} from '@src/types/onyx';
 
 // Running total's grouping value. Kept out of CONST.SEARCH.GROUP_BY so no Search surface can type or suggest it, but Insights still serializes it into its saved query and reads it back.
 const INSIGHTS_RUNNING_TOTAL_GROUP_BY = 'runningTotal';
@@ -30,6 +30,9 @@ type InsightsFilters = {
 
     /** Selected 1-based tag position on Spend; other dashboards omit it. */
     tagLevel?: number;
+
+    /** Ranking graphs set to `Fastest`; the ones left out stay `Slowest`. Display-only, so it never changes what GetInsights fetches. */
+    fastestGraphs?: InsightsGraphKey[];
 
     /** The dashboard's default grouping, shown in place of a picked one the date range doesn't offer */
     defaultGroupBy?: InsightsFilters['groupBy'];

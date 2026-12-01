@@ -78,6 +78,9 @@ type InsightsChartSpec = {
     /** Slot the request names the chart's snapshot under, and the response's `graphs` confirms it in */
     graphKey: InsightsGraphKey;
     titleKey: TranslationPaths;
+
+    /** Shown under the title in the supporting text style, naming what the chart ranks */
+    subtitleKey?: TranslationPaths;
     view: SearchView;
 
     /** Whether the chart spans the dashboard's whole width instead of sharing the two-column grid */
@@ -101,6 +104,9 @@ type InsightsChartSpec = {
 
     /** Lets the user switch the chart between submitters' and approvers' violations. The chart's own `has` and `dateFilterKey` are the submitters' default. */
     hasViolationStageControl?: boolean;
+
+    /** Lets the user switch a ranking chart between its slowest and fastest people. Only shown when more people are ranked than the chart's limit shows. */
+    hasRankingSortControl?: boolean;
 
     /** Stage whose violations a chart without a stage control counts, which Explain names */
     violationStage?: InsightsViolationStage;
@@ -252,6 +258,8 @@ const INSIGHTS_DASHBOARD_SPECS: Record<InsightsDashboardID, InsightsDashboardSpe
             {
                 graphKey: CONST.INSIGHTS.GRAPH.LONGEST_TO_SUBMIT,
                 titleKey: 'insightsPage.longestToSubmit',
+                subtitleKey: 'insightsPage.people',
+                hasRankingSortControl: true,
                 workflowStage: CONST.SEARCH.WORKFLOW_STAGES.CREATED_SUBMITTED,
                 view: CONST.SEARCH.VIEW.BAR,
                 groupBy: CONST.SEARCH.GROUP_BY.FROM,
@@ -263,6 +271,8 @@ const INSIGHTS_DASHBOARD_SPECS: Record<InsightsDashboardID, InsightsDashboardSpe
             {
                 graphKey: CONST.INSIGHTS.GRAPH.SLOWEST_TO_APPROVE,
                 titleKey: 'insightsPage.slowestToApprove',
+                subtitleKey: 'insightsPage.people',
+                hasRankingSortControl: true,
                 workflowStage: CONST.SEARCH.WORKFLOW_STAGES.SUBMITTED_APPROVED,
                 view: CONST.SEARCH.VIEW.BAR,
                 groupBy: CONST.SEARCH.GROUP_BY.APPROVER,
@@ -275,6 +285,8 @@ const INSIGHTS_DASHBOARD_SPECS: Record<InsightsDashboardID, InsightsDashboardSpe
             {
                 graphKey: CONST.INSIGHTS.GRAPH.MOST_TIME_TO_PAY,
                 titleKey: 'insightsPage.mostTimeToPay',
+                subtitleKey: 'insightsPage.people',
+                hasRankingSortControl: true,
                 workflowStage: CONST.SEARCH.WORKFLOW_STAGES.APPROVED_PAID,
                 view: CONST.SEARCH.VIEW.BAR,
                 groupBy: CONST.SEARCH.GROUP_BY.PAID_BY,

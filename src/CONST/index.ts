@@ -9405,6 +9405,7 @@ const CONST = {
             COMPARE: 'compare',
             TAG_LEVEL: 'tagLevel',
             TAG_PARENT: 'tagParent',
+            FASTEST: 'fastest',
         },
         VIEW: {
             TABLE: 'table',
@@ -10987,6 +10988,10 @@ const CONST = {
             COMPLIANCE: 'insightsCompliance',
         },
         NO_CHANGE_PLACEHOLDER: '—',
+        RANKING_SORT: {
+            SLOWEST: 'slowest',
+            FASTEST: 'fastest',
+        },
         GRAPH: {
             SPEND_OVER_TIME: 'spendOverTime',
             VIOLATIONS_OVER_TIME: 'violationsOverTime',

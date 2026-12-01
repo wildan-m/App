@@ -134,6 +134,7 @@ columns = "columns"i {
 }
 view = "view"i {return "view"}
 compare = "compare"i {return "compare"}
+fastest = "fastest"i {return "fastest"}
 
 // Value transformation rules
 values

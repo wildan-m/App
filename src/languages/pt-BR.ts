@@ -1341,9 +1341,9 @@ const translations: TranslationDeepObject<typeof en> = {
         efficiency: 'Eficiência',
         workflowEfficiency: 'Eficiência de fluxo de trabalho',
         averageProcessingTime: 'Tempo médio de processamento',
-        longestToSubmit: 'Mais demorados para enviar',
-        slowestToApprove: 'Mais lento para aprovar',
-        mostTimeToPay: 'Maior prazo para pagar',
+        longestToSubmit: 'Hora de enviar',
+        slowestToApprove: 'Hora de aprovar',
+        mostTimeToPay: 'Hora de pagar',
         share: 'Participação',
         averageDays: 'Média de dias',
         summary: {
@@ -1390,6 +1390,8 @@ const translations: TranslationDeepObject<typeof en> = {
         },
         flaggedExpenses: 'Despesas sinalizadas',
         noFlaggedExpensesInRange: 'Nenhuma despesa sinalizada neste intervalo',
+        people: 'Pessoas',
+        rankingSort: {label: 'Classificar por', slowest: 'Mais lento', fastest: 'Mais rápido'},
     },
     allSettingsScreen: {
         subscription: 'Assinatura',

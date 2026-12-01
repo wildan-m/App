@@ -318,6 +318,7 @@ function InsightsDashboardContent({
             supportsDrillIn={supportsDrillIn}
             onRetry={onRetry}
             onGroupByChange={isHeadline ? onGroupByChange : undefined}
+            onRankingSortChange={chart.hasRankingSortControl ? onGroupByChange : undefined}
             violationStage={getViolationStage(chart, violationStages)}
             onViolationStageChange={(stage) => onViolationStageChange(chart.graphKey, stage)}
             asOfDate={asOfDate}
