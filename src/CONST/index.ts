@@ -761,6 +761,9 @@ const CONST = {
         ODOO: 'Odoo',
     },
 
+    // How many rows of the exported company card expense list are shown before the "Show all" row expands it
+    EXPORTED_COMPANY_CARD_EXPENSES_PREVIEW_COUNT: 20,
+
     REVERSED_TRANSACTION_ATTRIBUTE: 'is-reversed-transaction',
     HIDDEN_MESSAGE_ATTRIBUTE: 'is-hidden-message',
 

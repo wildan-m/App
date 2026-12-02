@@ -3981,6 +3981,8 @@ const SENTRY_LABEL = {
     },
     EXPORT_INTEGRATION: {
         MESSAGE_LINK: 'ExportIntegration-MessageLink',
+        EXPENSE_ROW: 'ExportIntegration-ExpenseRow',
+        SHOW_ALL_EXPENSES: 'ExportIntegration-ShowAllExpenses',
     },
     COUNTRY_FULL_STEP: {
         SETTINGS_LINK: 'CountryFullStep-SettingsLink',

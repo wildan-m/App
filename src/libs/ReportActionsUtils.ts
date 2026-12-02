@@ -3620,12 +3620,30 @@ function getExportIntegrationMessageHTML(translate: LocalizedTranslate, reportAc
     return htmlFragments.join(' ');
 }
 
+/**
+ * Whether the "company card expenses" link of an export message should open the export action's thread,
+ * which lists each exported company card expense with a link to its record in the integration. Only
+ * QuickBooks Online and Intuit Enterprise Suite exporters send the per-expense mapping, single-record
+ * exports keep their direct link, and exports made before the backend sent the mapping keep the generic
+ * expenses-page link.
+ */
+function shouldListExportedCompanyCardExpenses(reportAction: OnyxEntry<ReportAction>): boolean {
+    if (reportAction?.actionName !== CONST.REPORT.ACTIONS.TYPE.EXPORTED_TO_INTEGRATION) {
+        return false;
+    }
+    const originalMessage = (getOriginalMessage(reportAction) ?? {}) as OriginalMessageExportIntegration;
+    const nonReimbursableUrls = originalMessage.nonReimbursableUrls ?? [];
+    const nonReimbursableTransactionIDs = originalMessage.nonReimbursableTransactionIDs ?? [];
+    const isSupportedIntegration = originalMessage.label === CONST.EXPORT_LABELS.QBO || originalMessage.label === CONST.EXPORT_LABELS.INTUIT_ENTERPRISE_SUITE;
+    return isSupportedIntegration && nonReimbursableUrls.length > 1 && nonReimbursableTransactionIDs.some((transactionIDs) => transactionIDs.length > 0);
+}
+
 function getExportIntegrationActionFragments(
     translate: LocalizedTranslate,
     reportAction: OnyxEntry<ReportAction>,
     integrationName?: string,
     shouldOmitTrailingPeriod = false,
-): Array<{text: string; url: string}> {
+): Array<{text: string; url: string; shouldOpenExportedExpensesThread?: boolean}> {
     if (reportAction?.actionName !== CONST.REPORT.ACTIONS.TYPE.EXPORTED_TO_INTEGRATION) {
         throw Error(`received wrong action type. actionName: ${reportAction?.actionName}`);
     }
@@ -3641,7 +3659,7 @@ function getExportIntegrationActionFragments(
     const wasExportedAfterBase62 = (reportAction?.created ?? '') > '2022-11-14';
     const base62ReportID = getBase62ReportID(Number(reportID));
 
-    const result: Array<{text: string; url: string}> = [];
+    const result: Array<{text: string; url: string; shouldOpenExportedExpensesThread?: boolean}> = [];
     if (isPending) {
         result.push({
             text: translate('report.actions.type.exportedToIntegration.pending', displayLabel),
@@ -3743,7 +3761,8 @@ function getExportIntegrationActionFragments(
             }
         }
 
-        result.push({text, url});
+        // The generic URL stays as the fallback so plain HTML renderings (copy to clipboard, previews) keep a working link.
+        result.push({text, url, shouldOpenExportedExpensesThread: shouldListExportedCompanyCardExpenses(reportAction)});
     }
 
     if (nonReimbursableUrls.length && travelBillingUrls.length) {
@@ -6544,6 +6563,7 @@ export {
     getExportIntegrationActionFragments,
     getExportIntegrationLastMessageText,
     getExportIntegrationMessageHTML,
+    shouldListExportedCompanyCardExpenses,
     getUpdateRoomDescriptionMessage,
     getRoomAvatarUpdatedMessage,
     didMessageMentionCurrentUser,

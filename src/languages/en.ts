@@ -12253,6 +12253,8 @@ const translations = {
                     reimburseableLink: 'out-of-pocket expenses',
                     nonReimbursableLink: 'company card expenses',
                     travelCardLink: 'travel card expenses',
+                    // @context Label of the row that expands the list of exported company card expenses in the export message's thread
+                    showAllExpenses: 'Show all',
                     pending: (label: string) => `started exporting this report to ${label}...`,
                 },
                 integrationsMessage: (errorMessage: string, label: string, linkText?: string, linkURL?: string) =>
