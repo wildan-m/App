@@ -1,5 +1,7 @@
 import ScreenWrapperStatusContext from '@components/ScreenWrapper/ScreenWrapperStatusContext';
 
+import CONST from '@src/CONST';
+
 import type {ComponentRef, RefObject} from 'react';
 import type {View} from 'react-native';
 
@@ -29,6 +31,18 @@ const useSyncFocusImplementation = (ref: RefObject<ComponentRef<typeof View> | H
         }
 
         if (!isFocused || !shouldSyncFocus || !didScreenTransitionEnd) {
+            return;
+        }
+
+        // Never steal DOM focus from an element the user is editing (report composer, search input): the synchronous blur
+        // fired by focus() runs state updates inside this commit and the editor's focus restoration re-triggers this effect,
+        // nesting updates until React's update-depth limit. Intentional input-to-row handoffs call focus() explicitly instead.
+        const activeElement = document.activeElement;
+        const isEditingElementFocused =
+            activeElement instanceof HTMLElement &&
+            activeElement !== ref.current &&
+            (activeElement.nodeName === CONST.ELEMENT_NAME.INPUT || activeElement.nodeName === CONST.ELEMENT_NAME.TEXTAREA || activeElement.isContentEditable);
+        if (isEditingElementFocused) {
             return;
         }
 
