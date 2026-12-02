@@ -1,4 +1,5 @@
 import type {PendingTurn} from '@libs/AgentZeroOptimisticStore';
+import type {BillPayHistoryParticipant} from '@libs/BillPayReportActionUtils';
 import {
     filterOutDeprecatedReportActions,
     getIOUActionForTransactionID,
@@ -71,7 +72,7 @@ function getBillProcessorAccountIDSelector(reportActions: OnyxEntry<ReportAction
     return getOriginalMessage(createdAction)?.processor;
 }
 
-function getBillPayHistoryParticipantSelector(reportActions: OnyxEntry<ReportActions>, reportActionID: string) {
+function getBillPayHistoryParticipantSelector(reportActions: OnyxEntry<ReportActions>, reportActionID: string): BillPayHistoryParticipant {
     const action = reportActions?.[reportActionID];
     const isCreatedAction = isActionOfType(action, CONST.REPORT.ACTIONS.TYPE.CREATED);
 

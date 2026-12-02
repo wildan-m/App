@@ -447,4 +447,91 @@ describe('ContextMenuActions copy message', () => {
         // Then the copied text matches the row: #admins only counts the categories, while the top of the thread also lists them in full
         expect(mockSetString).toHaveBeenCalledWith(expectedText);
     });
+
+    describe('Bill Pay history', () => {
+        const VENDOR_ACCOUNT_ID = 10;
+        const RECEIVER_ACCOUNT_ID = 20;
+        const CREATED_ACTION_ID = '100';
+        const SUBMITTED_ACTION_ID = '101';
+
+        const createdAction = createMock<ReportAction>({
+            reportActionID: CREATED_ACTION_ID,
+            actionName: CONST.REPORT.ACTIONS.TYPE.CREATED,
+            message: [{html: 'vendor@example.com created this bill on behalf of you'}],
+        });
+        const submittedAction = createMock<ReportAction>({
+            reportActionID: SUBMITTED_ACTION_ID,
+            actionName: CONST.REPORT.ACTIONS.TYPE.SUBMITTED,
+            submitterEmail: 'vendor@example.com',
+            // eslint-disable-next-line @typescript-eslint/no-deprecated -- the fixture needs the submission data that getOriginalMessage reads to name the receiver
+            originalMessage: {to: 'receiver@example.com', submittedTo: RECEIVER_ACCOUNT_ID},
+        });
+        const reportActions = {[CREATED_ACTION_ID]: createdAction, [SUBMITTED_ACTION_ID]: submittedAction};
+        const billReport = createMock<Report>({type: CONST.REPORT.UNSUPPORTED_TYPE.BILL, billSenderAccountID: VENDOR_ACCOUNT_ID, ownerAccountID: RECEIVER_ACCOUNT_ID});
+        const invoiceReport = createMock<Report>({type: CONST.REPORT.TYPE.INVOICE, ownerAccountID: VENDOR_ACCOUNT_ID, managerID: RECEIVER_ACCOUNT_ID});
+        const personalDetails = {
+            [VENDOR_ACCOUNT_ID]: {accountID: VENDOR_ACCOUNT_ID, displayName: 'Vendor Co'},
+            [RECEIVER_ACCOUNT_ID]: {accountID: RECEIVER_ACCOUNT_ID, displayName: 'Main Applause QA'},
+        };
+
+        // Keeps the participant name in the copied text so the test can check who the message names
+        const translateWithParameters = <TPath extends TranslationPaths>(path: TPath, ...parameters: TranslationParameters<TPath>): string => {
+            const [parameter] = parameters as unknown[];
+            return parameter && typeof parameter === 'object' ? `${path} ${Object.values(parameter).join(' ')}` : path;
+        };
+
+        const createBillPayPayload = (reportAction: ReportAction, originalReport: Report, overrides: Partial<CopyMessagePayload> = {}): CopyMessagePayload => ({
+            ...createReportActionPayload(reportAction),
+            originalReport,
+            originalReportActions: reportActions,
+            personalDetails,
+            translate: translateWithParameters,
+            formatPhoneNumber,
+            ...overrides,
+        });
+
+        it.each([
+            ['created', 'a bill', createdAction, billReport, false, 'billPay.billCreated Vendor Co'],
+            ['submitted', 'a bill', submittedAction, billReport, false, 'billPay.billSubmitted Main Applause QA'],
+            ['created', 'an invoice linked to a bill', createdAction, invoiceReport, true, 'billPay.invoiceCreated Vendor Co'],
+            ['submitted', 'an invoice linked to a bill', submittedAction, invoiceReport, true, 'billPay.invoiceSubmitted Main Applause QA'],
+        ])('copies the %s row text shown for %s', (_, __, reportAction, originalReport, isOriginalReportInvoiceLinkedToBill, expectedText) => {
+            if (!copyMessageAction?.onPress) {
+                throw new Error('Copy message context menu action was not found');
+            }
+
+            // When the history row of a bill, or of an invoice linked to a bill, is copied
+            copyMessageAction.onPress(false, createBillPayPayload(reportAction, originalReport, {isOriginalReportInvoiceLinkedToBill}));
+
+            // Then the copied text names the vendor or receiver, like BillPayHistoryContent
+            expect(mockSetString).toHaveBeenCalledWith(expectedText);
+        });
+
+        it('falls back to the emails on the submission when personal details have no name', () => {
+            if (!copyMessageAction?.onPress) {
+                throw new Error('Copy message context menu action was not found');
+            }
+
+            // When the other company's personal details are missing
+            copyMessageAction.onPress(false, createBillPayPayload(createdAction, billReport, {personalDetails: {}}));
+
+            // Then the copied text uses the sender email from the submission, like the row
+            expect(mockSetString).toHaveBeenCalledWith('billPay.billCreated vendor@example.com');
+        });
+
+        it.each([
+            ['an expense report', createMock<Report>({type: CONST.REPORT.TYPE.EXPENSE}), false],
+            ['an invoice not linked to a bill', invoiceReport, false],
+        ])('keeps the submitted message for %s', (_, originalReport, isOriginalReportInvoiceLinkedToBill) => {
+            if (!copyMessageAction?.onPress) {
+                throw new Error('Copy message context menu action was not found');
+            }
+
+            // When a submission that is not Bill Pay history is copied
+            copyMessageAction.onPress(false, createBillPayPayload(submittedAction, originalReport, {isOriginalReportInvoiceLinkedToBill}));
+
+            // Then the copied text is still the generic submitted message
+            expect(mockSetString).toHaveBeenCalledWith(expect.stringMatching(/^iou\.submitted/));
+        });
+    });
 });

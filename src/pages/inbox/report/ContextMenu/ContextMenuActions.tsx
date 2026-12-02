@@ -11,6 +11,7 @@ import type useCurrentUserPersonalDetails from '@hooks/useCurrentUserPersonalDet
 import {changeMoneyRequestHoldStatus} from '@libs/actions/IOU/Hold';
 import addEncryptedAuthTokenToURL from '@libs/addEncryptedAuthTokenToURL';
 import {getAddAgentRuleMessage, getDeleteAgentRuleMessage, getUpdateAgentRuleMessage} from '@libs/AgentRuleChangeLogUtils';
+import {getBillPayHistoryMessage, getBillPayHistoryParticipantAccountID, getBillPayParticipants, isBillPayHistoryAction} from '@libs/BillPayReportActionUtils';
 import {isMobileSafari} from '@libs/Browser';
 import Clipboard from '@libs/Clipboard';
 import getClipboardText from '@libs/Clipboard/getClipboardText';
@@ -243,6 +244,7 @@ import CONST from '@src/CONST';
 import type {TranslationPaths} from '@src/languages/types';
 import ONYXKEYS from '@src/ONYXKEYS';
 import ROUTES, {DYNAMIC_ROUTES} from '@src/ROUTES';
+import {getBillPayHistoryParticipantSelector} from '@src/selectors/ReportAction';
 import type {
     BankAccountList,
     CardList,
@@ -428,6 +430,9 @@ type ContextMenuActionPayload = {
 
     /** Whether the action is shown at the top of its own thread, where some messages show more detail */
     isThreadReportParentAction?: boolean;
+
+    /** Whether the report that owns the action is an invoice linked to a bill */
+    isOriginalReportInvoiceLinkedToBill?: boolean;
 };
 
 type OnPress = (closePopover: boolean, payload: ContextMenuActionPayload, selection?: string, reportID?: string) => void;
@@ -1177,6 +1182,8 @@ const ContextMenuActions: ContextMenuAction[] = [
                 reportIDToName,
                 accountIDToName,
                 isThreadReportParentAction,
+                originalReportActions,
+                isOriginalReportInvoiceLinkedToBill = false,
             },
         ) => {
             const isReportPreviewAction = isReportPreviewActionReportActionsUtils(reportAction);
@@ -1190,6 +1197,20 @@ const ContextMenuActions: ContextMenuAction[] = [
                     // When the user has highlighted part of a message, always copy exactly what's selected,
                     // regardless of the report action type (including system messages like "marked as paid").
                     setClipboardMessageWithCleanedMentions(selection, reportIDToName, accountIDToName);
+                } else if (isBillPayHistoryAction(reportAction, originalReport, isOriginalReportInvoiceLinkedToBill)) {
+                    // Match BillPayHistoryContent, which names the bill's sender or receiver instead of using the stored message.
+                    const participants = getBillPayParticipants(originalReport);
+                    const historyParticipant = getBillPayHistoryParticipantSelector(originalReportActions, reportAction.reportActionID);
+                    const participantAccountID = getBillPayHistoryParticipantAccountID(participants, historyParticipant);
+                    Clipboard.setString(
+                        getBillPayHistoryMessage({
+                            participants,
+                            historyParticipant,
+                            participantPersonalDetails: participantAccountID ? (personalDetails?.[participantAccountID] ?? undefined) : undefined,
+                            translate,
+                            formatPhoneNumber,
+                        }),
+                    );
                 } else if (isReportPreviewAction) {
                     const iouReportID = getIOUReportIDFromReportActionPreview(reportAction);
                     const displayMessage = getReportPreviewMessageForCopy({
