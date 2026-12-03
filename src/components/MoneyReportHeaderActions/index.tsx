@@ -25,6 +25,7 @@ import {View} from 'react-native';
 
 import type {MoneyReportHeaderActionsProps} from './types';
 
+import ActionSuccessFeedbackButton from './ActionSuccessFeedbackButton';
 import HomeTodoActionResultButton from './HomeTodoActionResultButton';
 import MoneyReportHeaderSecondaryActions from './MoneyReportHeaderSecondaryActions';
 import MoneyReportHeaderSelectionDropdown from './MoneyReportHeaderSelectionDropdown';
@@ -77,6 +78,10 @@ function MoneyReportHeaderActions({reportID, primaryAction, isReportInSearch, ba
     const {isApprovedAnimationRunning, isPaidAnimationRunning, isSubmittingAnimationRunning} = usePaymentAnimationsContext();
     const shouldShowHomeTodoResult =
         isInHomeTodoReview && isHomeTodoResultAnimation(homeTodoReview?.searchKey, {isApprovedAnimationRunning, isPaidAnimationRunning, isSubmittingAnimationRunning});
+    // Success feedback for approve, pay and submit renders at the header level, in place of the action button, so it
+    // does not depend on which action (if any) is available next.
+    const isActionFeedbackRunning = isApprovedAnimationRunning || isPaidAnimationRunning || isSubmittingAnimationRunning;
+    const shouldShowActionFeedback = isActionFeedbackRunning && !shouldShowHomeTodoResult;
     const [primaryActionWidth, setPrimaryActionWidth] = useState(0);
 
     // A wide layout acts on the selection through the bulk action bar floating over the list instead, so the report's own
@@ -96,26 +101,30 @@ function MoneyReportHeaderActions({reportID, primaryAction, isReportInSearch, ba
 
     return (
         <View style={[styles.flexRow, styles.gap2, ...(!shouldDisplayNarrowMoreButton ? [styles.pb3, pageGutter, styles.w100, styles.alignItemsCenter, styles.justifyContentCenter] : [])]}>
-            {!!primaryAction && (
+            {(!!primaryAction || isActionFeedbackRunning) && (
                 <View
                     style={!shouldDisplayNarrowMoreButton ? [styles.flex1] : undefined}
-                    onLayout={
-                        isInHomeTodoReview
-                            ? (event) => {
-                                  if (shouldShowHomeTodoResult) {
-                                      return;
-                                  }
-                                  setPrimaryActionWidth(event.nativeEvent.layout.width);
-                              }
-                            : undefined
-                    }
+                    onLayout={(event) => {
+                        // Keep the last real action button's width so the feedback that replaces it holds its space.
+                        if (shouldShowHomeTodoResult || shouldShowActionFeedback) {
+                            return;
+                        }
+                        setPrimaryActionWidth(event.nativeEvent.layout.width);
+                    }}
                 >
-                    {shouldShowHomeTodoResult ? (
+                    {shouldShowHomeTodoResult && (
                         <HomeTodoActionResultButton
                             reportID={reportID}
                             minWidth={primaryActionWidth}
                         />
-                    ) : (
+                    )}
+                    {shouldShowActionFeedback && (
+                        <ActionSuccessFeedbackButton
+                            reportID={reportID}
+                            minWidth={primaryActionWidth}
+                        />
+                    )}
+                    {!shouldShowHomeTodoResult && !shouldShowActionFeedback && (
                         <MoneyReportHeaderPrimaryAction
                             reportID={reportID}
                             chatReportID={chatReport?.reportID}
