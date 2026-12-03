@@ -9,7 +9,8 @@ import React from 'react';
 import {View} from 'react-native';
 
 const LABEL_WIDTH = 80;
-const COMPARISON_WIDTH = 200;
+const SPEND_WIDTH = 160;
+const CHANGE_WIDTH = 240;
 const VALUE_WIDTH = 96;
 
 function InsightsSummarySkeleton() {
@@ -30,24 +31,27 @@ function InsightsSummarySkeleton() {
 
     return (
         <>
-            <View style={[styles.p4, styles.gap1, styles.borderBottom]}>
-                <SkeletonTextLine
-                    lineHeight={lineHeightScale.label}
-                    barWidth={LABEL_WIDTH}
-                />
+            <View style={[styles.p4, styles.gap2, styles.borderBottom]}>
+                <View style={styles.gap1}>
+                    <SkeletonTextLine
+                        lineHeight={lineHeightScale.label}
+                        barWidth={LABEL_WIDTH}
+                    />
+                    <SkeletonTextLine
+                        lineHeight={lineHeightScale.h1}
+                        barWidth={SPEND_WIDTH}
+                    />
+                </View>
                 <SkeletonTextLine
                     lineHeight={lineHeightScale.text}
-                    barWidth={COMPARISON_WIDTH}
+                    barWidth={CHANGE_WIDTH}
                 />
             </View>
             <View style={[styles.flexRow, styles.gap5, styles.p4, styles.borderBottom]}>
                 {renderTile()}
                 {renderTile()}
             </View>
-            <View style={[styles.flexRow, styles.gap5, styles.p4]}>
-                {renderTile()}
-                {renderTile()}
-            </View>
+            <View style={[styles.flexRow, styles.p4]}>{renderTile()}</View>
         </>
     );
 }

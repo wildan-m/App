@@ -1,11 +1,9 @@
-/** Summary section of the Details panel, with its Average row and tiles. */
-import Icon from '@components/Icon';
-import ImageSVG from '@components/ImageSVG';
+/** Summary section of the Details panel: the spend, how it compares to the average, and its tiles. */
+import Badge from '@components/Badge';
 import ChartOfflineState from '@components/Search/ChartOfflineState';
 import Text from '@components/Text';
 
 import {useCurrencyListActions} from '@hooks/useCurrencyList';
-import {useMemoizedLazyExpensifyIcons, useMemoizedLazyIllustrations} from '@hooks/useLazyAsset';
 import useLocalize from '@hooks/useLocalize';
 import useStyleUtils from '@hooks/useStyleUtils';
 import useTheme from '@hooks/useTheme';
@@ -14,9 +12,8 @@ import useThemeStyles from '@hooks/useThemeStyles';
 import {format as formatNumber} from '@libs/NumberFormatUtils';
 import {formatPercentOfTotal} from '@libs/PercentageUtils';
 
+import InsightsChangeBadge from '@pages/Insights/InsightsChangeBadge';
 import type {InsightsTimeGroupBy} from '@pages/Insights/insightsGroupByUtils';
-
-import variables from '@styles/variables';
 
 import CONST from '@src/CONST';
 import type {TranslationPaths} from '@src/languages/types';
@@ -29,8 +26,7 @@ import type {InsightsDetailsQuery} from './buildInsightsDetailsQuery';
 import type {InsightsAverageComparison} from './getInsightsAverageComparison';
 import type {InsightsDetailsSectionState} from './insightsDetailsSectionState';
 
-import getInsightsAverageComparison, {INSIGHTS_AVERAGE_COMPARISON, MIN_AVERAGE_PERIOD_COUNT} from './getInsightsAverageComparison';
-import getInsightsDetailsPeriodName from './getInsightsDetailsPeriodName';
+import getInsightsAverageComparison, {INSIGHTS_AVERAGE_COMPARISON, MAX_CHIP_PERCENTAGE} from './getInsightsAverageComparison';
 import {getPeriodTitle} from './insightsDetailsItem';
 import InsightsDetailsSectionHeader from './InsightsDetailsSectionHeader';
 import {INSIGHTS_DETAILS_SECTION_STATE} from './insightsDetailsSectionState';
@@ -39,31 +35,46 @@ import InsightsSummarySkeleton from './InsightsSummarySkeleton';
 /** Periods the average is shown for */
 type AveragePeriodGroupBy = Exclude<InsightsTimeGroupBy, typeof CONST.SEARCH.GROUP_BY.YEAR>;
 
-const VERSUS_AVERAGE_PERIOD_KEYS = {
-    [CONST.SEARCH.GROUP_BY.DAY]: 'insightsPage.summary.versusAverageDay',
-    [CONST.SEARCH.GROUP_BY.WEEK]: 'insightsPage.summary.versusAverageWeek',
-    [CONST.SEARCH.GROUP_BY.MONTH]: 'insightsPage.summary.versusAverageMonth',
-    [CONST.SEARCH.GROUP_BY.QUARTER]: 'insightsPage.summary.versusAverageQuarter',
+const MORE_THAN_AVERAGE_KEYS = {
+    [CONST.SEARCH.GROUP_BY.DAY]: 'insightsPage.summary.moreThanAverageDay',
+    [CONST.SEARCH.GROUP_BY.WEEK]: 'insightsPage.summary.moreThanAverageWeek',
+    [CONST.SEARCH.GROUP_BY.MONTH]: 'insightsPage.summary.moreThanAverageMonth',
+    [CONST.SEARCH.GROUP_BY.QUARTER]: 'insightsPage.summary.moreThanAverageQuarter',
 } as const satisfies Record<AveragePeriodGroupBy, TranslationPaths>;
 
-const HISTORY_NEEDED_KEYS = {
-    [CONST.SEARCH.GROUP_BY.DAY]: 'insightsPage.summary.daysOfHistoryNeeded',
-    [CONST.SEARCH.GROUP_BY.WEEK]: 'insightsPage.summary.weeksOfHistoryNeeded',
-    [CONST.SEARCH.GROUP_BY.MONTH]: 'insightsPage.summary.monthsOfHistoryNeeded',
-    [CONST.SEARCH.GROUP_BY.QUARTER]: 'insightsPage.summary.quartersOfHistoryNeeded',
+const LESS_THAN_AVERAGE_KEYS = {
+    [CONST.SEARCH.GROUP_BY.DAY]: 'insightsPage.summary.lessThanAverageDay',
+    [CONST.SEARCH.GROUP_BY.WEEK]: 'insightsPage.summary.lessThanAverageWeek',
+    [CONST.SEARCH.GROUP_BY.MONTH]: 'insightsPage.summary.lessThanAverageMonth',
+    [CONST.SEARCH.GROUP_BY.QUARTER]: 'insightsPage.summary.lessThanAverageQuarter',
+} as const satisfies Record<AveragePeriodGroupBy, TranslationPaths>;
+
+const SAME_AS_AVERAGE_KEYS = {
+    [CONST.SEARCH.GROUP_BY.DAY]: 'insightsPage.summary.sameAsAverageDay',
+    [CONST.SEARCH.GROUP_BY.WEEK]: 'insightsPage.summary.sameAsAverageWeek',
+    [CONST.SEARCH.GROUP_BY.MONTH]: 'insightsPage.summary.sameAsAverageMonth',
+    [CONST.SEARCH.GROUP_BY.QUARTER]: 'insightsPage.summary.sameAsAverageQuarter',
 } as const satisfies Record<AveragePeriodGroupBy, TranslationPaths>;
 
 const AVERAGE_TILE_KEYS = {
-    [CONST.SEARCH.GROUP_BY.DAY]: 'insightsPage.summary.dayAverage',
-    [CONST.SEARCH.GROUP_BY.WEEK]: 'insightsPage.summary.weekAverage',
-    [CONST.SEARCH.GROUP_BY.MONTH]: 'insightsPage.summary.monthAverage',
-    [CONST.SEARCH.GROUP_BY.QUARTER]: 'insightsPage.summary.quarterAverage',
+    [CONST.SEARCH.GROUP_BY.DAY]: 'insightsPage.summary.averageDay',
+    [CONST.SEARCH.GROUP_BY.WEEK]: 'insightsPage.summary.averageWeek',
+    [CONST.SEARCH.GROUP_BY.MONTH]: 'insightsPage.summary.averageMonth',
+    [CONST.SEARCH.GROUP_BY.QUARTER]: 'insightsPage.summary.averageQuarter',
 } as const satisfies Record<AveragePeriodGroupBy, TranslationPaths>;
+
+const SHARE_OF_SPEND_KEYS = {
+    [CONST.SEARCH.GROUP_BY.DAY]: 'insightsPage.summary.shareOfDaySpend',
+    [CONST.SEARCH.GROUP_BY.WEEK]: 'insightsPage.summary.shareOfWeekSpend',
+    [CONST.SEARCH.GROUP_BY.MONTH]: 'insightsPage.summary.shareOfMonthSpend',
+    [CONST.SEARCH.GROUP_BY.QUARTER]: 'insightsPage.summary.shareOfQuarterSpend',
+    [CONST.SEARCH.GROUP_BY.YEAR]: 'insightsPage.summary.shareOfYearSpend',
+} as const satisfies Record<InsightsTimeGroupBy, TranslationPaths>;
 
 type InsightsSummaryProps = {
     query: InsightsDetailsQuery;
 
-    /** The graph the item was clicked on, which decides the wording of the average comparison */
+    /** The graph the item was clicked on, which decides the section's header */
     graphKey: InsightsGraphKey;
 
     currency: string;
@@ -73,16 +84,12 @@ type InsightsSummaryProps = {
 
 type SummaryTileProps = {
     label: string;
-
-    /** The value to show, undefined when there's not enough history to compute it */
-    value: string | undefined;
+    value: string;
 };
 
 /** A labeled value in the Summary's grid */
 function SummaryTile({label, value}: SummaryTileProps) {
     const styles = useThemeStyles();
-    const StyleUtils = useStyleUtils();
-    const theme = useTheme();
 
     return (
         <View style={[styles.flex1, styles.gap1]}>
@@ -92,94 +99,56 @@ function SummaryTile({label, value}: SummaryTileProps) {
             >
                 {label}
             </Text>
-            {value === undefined ? <Text style={StyleUtils.getColorStyle(theme.icon)}>{CONST.INSIGHTS.NO_CHANGE_PLACEHOLDER}</Text> : <Text>{value}</Text>}
+            <Text>{value}</Text>
         </View>
     );
 }
 
-type SummaryAverageComparisonProps = {
-    comparison: InsightsAverageComparison;
-
-    /** The graph the item was clicked on, which decides the wording of the comparison */
-    graphKey: InsightsGraphKey;
+type SummaryChangeLineProps = {
+    /** The comparison to the average, once there is enough history for one */
+    comparison: Exclude<InsightsAverageComparison, {type: typeof INSIGHTS_AVERAGE_COMPARISON.NOT_ENOUGH_HISTORY}>;
 
     periodGroupBy: AveragePeriodGroupBy;
     currency: string;
 };
 
-/** Row comparing the summarized period's spend to the item's average */
-function SummaryAverageComparison({comparison, graphKey, periodGroupBy, currency}: SummaryAverageComparisonProps) {
+/** Chip and sentence comparing the summarized period's spend to the item's average */
+function SummaryChangeLine({comparison, periodGroupBy, currency}: SummaryChangeLineProps) {
     const styles = useThemeStyles();
     const StyleUtils = useStyleUtils();
     const theme = useTheme();
     const {translate, preferredLocale} = useLocalize();
     const {convertToDisplayString} = useCurrencyListActions();
-    const icons = useMemoizedLazyExpensifyIcons(['ArrowUpLong', 'ArrowDownLong']);
-    const illustrations = useMemoizedLazyIllustrations(['CalendarMonthlyMuted']);
 
-    const getVersusAverageLabel = (amount: string) => {
-        switch (graphKey) {
-            case CONST.INSIGHTS.GRAPH.TOP_MERCHANTS:
-                return translate('insightsPage.summary.versusMerchantAverage', amount);
-            case CONST.INSIGHTS.GRAPH.TOP_SPENDERS:
-                return translate('insightsPage.summary.versusMemberAverage', amount);
-            case CONST.INSIGHTS.GRAPH.TOP_CATEGORIES:
-                return translate('insightsPage.summary.versusCategoryAverage', amount);
-            default:
-                return translate(VERSUS_AVERAGE_PERIOD_KEYS[periodGroupBy], amount);
-        }
-    };
-
-    if (comparison.type === INSIGHTS_AVERAGE_COMPARISON.NOT_ENOUGH_HISTORY) {
+    // A $0 average means either no spend before or spend and refunds cancelling out, so there is no percentage to show
+    if (comparison.type === INSIGHTS_AVERAGE_COMPARISON.ZERO_AVERAGE) {
         return (
-            <View style={[styles.flexRow, styles.alignItemsCenter, styles.gap3]}>
-                <ImageSVG
-                    src={illustrations.CalendarMonthlyMuted}
-                    width={variables.insightsSummaryHistoryIllustrationWidth}
-                    height={variables.insightsSummaryHistoryIllustrationHeight}
-                />
-                <Text
-                    variant="label"
-                    style={[styles.flex1, StyleUtils.getColorStyle(theme.icon)]}
-                >
-                    <Text
-                        variant="labelStrong"
-                        style={StyleUtils.getColorStyle(theme.icon)}
-                    >
-                        {translate('insightsPage.summary.moreHistoryNeeded')}
-                    </Text>{' '}
-                    {translate(HISTORY_NEEDED_KEYS[periodGroupBy], MIN_AVERAGE_PERIOD_COUNT)}
-                </Text>
-            </View>
+            <Badge
+                text={translate('common.new')}
+                badgeStyles={[styles.ml0, styles.alignSelfStart, StyleUtils.getBackgroundAndBorderStyle(theme.badgeInfoBG)]}
+                textStyles={StyleUtils.getColorStyle(theme.badgeInfoText)}
+            />
         );
     }
 
-    // A $0 average means either no spend before or spend and refunds cancelling out, and spend matching the average is neither over nor under
-    if (comparison.type === INSIGHTS_AVERAGE_COMPARISON.ZERO_AVERAGE || comparison.difference === 0) {
-        return <Text style={StyleUtils.getColorStyle(theme.icon)}>{CONST.INSIGHTS.NO_CHANGE_PLACEHOLDER}</Text>;
+    if (comparison.difference === 0) {
+        return <Text style={styles.textSupporting}>{translate(SAME_AS_AVERAGE_KEYS[periodGroupBy])}</Text>;
     }
 
     const isIncrease = comparison.difference > 0;
-    const percentage = formatPercentOfTotal(comparison.percentage, comparison.difference, preferredLocale);
     const amount = convertToDisplayString(Math.abs(comparison.difference), currency);
+    // Changes this large read as noise as a percentage, so only the amount is shown, as on the AI insight cards
+    const shouldShowChip = comparison.percentage < MAX_CHIP_PERCENTAGE;
 
     return (
         <View style={[styles.flexRow, styles.alignItemsCenter, styles.flexWrap, styles.gap2]}>
-            <Text>{translate(isIncrease ? 'insightsPage.summary.over' : 'insightsPage.summary.under', percentage)}</Text>
-            <View style={[styles.flexRow, styles.alignItemsCenter, styles.gapHalf]}>
-                <Icon
-                    src={isIncrease ? icons.ArrowUpLong : icons.ArrowDownLong}
-                    fill={StyleUtils.getSpendChangeIconColor(isIncrease)}
-                    width={variables.iconSizeExtraSmall}
-                    height={variables.iconSizeExtraSmall}
+            {shouldShowChip && (
+                <InsightsChangeBadge
+                    text={formatPercentOfTotal(comparison.percentage, comparison.difference, preferredLocale)}
+                    isIncrease={isIncrease}
                 />
-                <Text
-                    variant="label"
-                    style={StyleUtils.getColorStyle(StyleUtils.getSpendChangeTextColor(isIncrease))}
-                >
-                    {getVersusAverageLabel(amount)}
-                </Text>
-            </View>
+            )}
+            <Text style={[styles.flexShrink1, styles.textSupporting]}>{translate(isIncrease ? MORE_THAN_AVERAGE_KEYS[periodGroupBy] : LESS_THAN_AVERAGE_KEYS[periodGroupBy], amount)}</Text>
         </View>
     );
 }
@@ -192,67 +161,53 @@ function InsightsSummary({query, graphKey, currency, summary, state}: InsightsSu
     const {period, periodGroupBy, isPeriodInProgress} = query;
     const isSpendOverTime = graphKey === CONST.INSIGHTS.GRAPH.SPEND_OVER_TIME;
     const comparison = summary ? getInsightsAverageComparison(summary) : undefined;
-    const hasAverage = !!comparison && comparison.type !== INSIGHTS_AVERAGE_COMPARISON.NOT_ENOUGH_HISTORY;
     // The average covers the 12 months before the period, which never hold enough complete years to compare
     const averagePeriodGroupBy = periodGroupBy === CONST.SEARCH.GROUP_BY.YEAR ? undefined : periodGroupBy;
+    const averageComparison = !!averagePeriodGroupBy && !!comparison && comparison.type !== INSIGHTS_AVERAGE_COMPARISON.NOT_ENOUGH_HISTORY ? comparison : undefined;
 
     const periodTitle = getPeriodTitle(periodGroupBy, period, dateFnsLocale);
 
-    const getSectionTitle = () => {
-        if (isSpendOverTime) {
-            return translate('insightsPage.summary.title');
-        }
-        return isPeriodInProgress ? translate('search.periodSoFar', {period: periodTitle}) : periodTitle;
-    };
-
     return (
         <View style={[styles.highlightBG, styles.borderRadiusComponentLarge, styles.overflowHidden]}>
-            <InsightsDetailsSectionHeader title={getSectionTitle()} />
+            {/* Spend over time's panel already names the period, while the ranking graphs' panels name only the item */}
+            {!isSpendOverTime && <InsightsDetailsSectionHeader title={isPeriodInProgress ? translate('search.periodSoFar', {period: periodTitle}) : periodTitle} />}
             {state === INSIGHTS_DETAILS_SECTION_STATE.OFFLINE && <ChartOfflineState />}
             {state === INSIGHTS_DETAILS_SECTION_STATE.LOADING && <InsightsSummarySkeleton />}
-            {state === INSIGHTS_DETAILS_SECTION_STATE.READY && !!summary && !!comparison && (
+            {state === INSIGHTS_DETAILS_SECTION_STATE.READY && !!summary && (
                 <>
-                    {!!averagePeriodGroupBy && (
-                        <View style={[styles.p4, styles.gap1, styles.borderBottom]}>
+                    <View style={[styles.p4, styles.gap2, styles.borderBottom]}>
+                        <View style={styles.gap1}>
                             <Text
                                 variant="label"
                                 style={styles.textSupporting}
                             >
-                                {translate('insightsPage.compare.average')}
+                                {translate('common.spend')}
                             </Text>
-                            <SummaryAverageComparison
-                                comparison={comparison}
-                                graphKey={graphKey}
+                            <Text variant="h1">{convertToDisplayString(summary.total, currency)}</Text>
+                        </View>
+                        {!!averagePeriodGroupBy && !!averageComparison && (
+                            <SummaryChangeLine
+                                comparison={averageComparison}
                                 periodGroupBy={averagePeriodGroupBy}
                                 currency={currency}
                             />
-                        </View>
-                    )}
-                    <View style={[styles.flexRow, styles.gap5, styles.p4, styles.borderBottom]}>
-                        <SummaryTile
-                            label={
-                                isSpendOverTime
-                                    ? translate('common.spend')
-                                    : translate('insightsPage.summary.periodSpend', getInsightsDetailsPeriodName(periodGroupBy, period.start, false, dateFnsLocale, translate))
-                            }
-                            value={convertToDisplayString(summary.total, currency)}
-                        />
-                        {averagePeriodGroupBy ? (
-                            <SummaryTile
-                                label={translate(AVERAGE_TILE_KEYS[averagePeriodGroupBy], hasAverage ? summary.averagePeriodCount : MIN_AVERAGE_PERIOD_COUNT)}
-                                value={hasAverage ? convertToDisplayString(summary.average ?? 0, currency) : undefined}
-                            />
-                        ) : (
-                            <View style={styles.flex1} />
                         )}
                     </View>
-                    <View style={[styles.flexRow, styles.gap5, styles.p4]}>
+                    <View style={[styles.flexRow, styles.gap5, styles.p4, styles.borderBottom]}>
+                        {!!averagePeriodGroupBy && !!averageComparison && (
+                            <SummaryTile
+                                label={translate(AVERAGE_TILE_KEYS[averagePeriodGroupBy])}
+                                value={convertToDisplayString(summary.average ?? 0, currency)}
+                            />
+                        )}
                         <SummaryTile
                             label={translate('common.expenses')}
                             value={formatNumber(preferredLocale, summary.count)}
                         />
+                    </View>
+                    <View style={[styles.flexRow, styles.p4]}>
                         <SummaryTile
-                            label={translate('insightsPage.summary.shareOfTotal')}
+                            label={translate(SHARE_OF_SPEND_KEYS[periodGroupBy])}
                             value={formatPercentOfTotal(summary.shareOfTotal, summary.total, preferredLocale)}
                         />
                     </View>

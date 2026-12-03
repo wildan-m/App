@@ -1,8 +1,11 @@
-/** Decides how the Summary's Average row compares the summarized period to the item's own average. */
+/** Decides how the Summary's change line compares the summarized period to the item's own average. */
 import type {InsightsDetailsSummary} from '@src/types/onyx';
 
 /** Complete periods of history the comparison needs before the summarized one */
 const MIN_AVERAGE_PERIOD_COUNT = 3;
+
+/** Percentage change from which the Summary drops its chip and shows only the amount, matching the AI insight cards */
+const MAX_CHIP_PERCENTAGE = 1000;
 
 const INSIGHTS_AVERAGE_COMPARISON = {
     NOT_ENOUGH_HISTORY: 'notEnoughHistory',
@@ -41,6 +44,6 @@ function getInsightsAverageComparison({total, average, averagePeriodCount}: Insi
     return {type: INSIGHTS_AVERAGE_COMPARISON.CHANGE, difference, percentage: (Math.abs(difference) / Math.abs(average)) * 100};
 }
 
-export {INSIGHTS_AVERAGE_COMPARISON, MIN_AVERAGE_PERIOD_COUNT};
+export {INSIGHTS_AVERAGE_COMPARISON, MAX_CHIP_PERCENTAGE};
 export type {InsightsAverageComparison};
 export default getInsightsAverageComparison;
