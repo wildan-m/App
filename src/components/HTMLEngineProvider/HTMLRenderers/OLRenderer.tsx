@@ -1,3 +1,5 @@
+import {getListBoundaryStyle} from '@components/HTMLEngineProvider/htmlEngineUtils';
+
 import useThemeStyles from '@hooks/useThemeStyles';
 
 import type {CustomRendererProps, TBlock} from 'react-native-render-html';
@@ -25,7 +27,7 @@ function OLRenderer({tnode, style}: CustomRendererProps<TBlock>) {
     const liIndices = buildLiIndices(tnode.children);
 
     return (
-        <View style={[style, styles.gap2]}>
+        <View style={[style, getListBoundaryStyle(tnode), styles.gap1]}>
             {tnode.children.map((child, index) => {
                 const key = `${child.tagName ?? 'node'}-${index}`;
                 const liIndex = liIndices.get(index);

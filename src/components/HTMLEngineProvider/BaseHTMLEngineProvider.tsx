@@ -145,9 +145,9 @@ function BaseHTMLEngineProvider({textSelectable = false, children, enableExperim
             getMixedUAStyles: (tnode) => {
                 if (tnode.attributes.islarge === undefined) {
                     if (tnode.attributes.center === undefined) {
-                        return {whiteSpace: 'pre'};
+                        return {whiteSpace: 'pre', ...styles.chatMessageLineHeight};
                     }
-                    return {whiteSpace: 'pre', flex: 1, justifyContent: 'center'};
+                    return {whiteSpace: 'pre', ...styles.chatMessageLineHeight, flex: 1, justifyContent: 'center'};
                 }
                 return {whiteSpace: 'pre', ...styles.onlyEmojisText};
             },
@@ -227,7 +227,7 @@ function BaseHTMLEngineProvider({textSelectable = false, children, enableExperim
         'bullet-list': HTMLElementModel.fromCustomModel({
             tagName: 'bullet-list',
             contentModel: HTMLContentModel.block,
-            mixedUAStyles: {marginVertical: 12},
+            mixedUAStyles: styles.chatList,
         }),
         'bullet-item': HTMLElementModel.fromCustomModel({
             tagName: 'bullet-item',
@@ -236,12 +236,17 @@ function BaseHTMLEngineProvider({textSelectable = false, children, enableExperim
         ul: HTMLElementModel.fromCustomModel({
             tagName: 'ul',
             contentModel: HTMLContentModel.block,
-            mixedUAStyles: styles.mv3,
+            mixedUAStyles: styles.chatList,
         }),
         ol: HTMLElementModel.fromCustomModel({
             tagName: 'ol',
             contentModel: HTMLContentModel.block,
-            mixedUAStyles: styles.mv3,
+            mixedUAStyles: styles.chatList,
+        }),
+        'block-gap': HTMLElementModel.fromCustomModel({
+            tagName: 'block-gap',
+            contentModel: HTMLContentModel.block,
+            mixedUAStyles: styles.chatBlockGap,
         }),
         'sparkles-icon': HTMLElementModel.fromCustomModel({
             tagName: 'sparkles-icon',

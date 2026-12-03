@@ -12,6 +12,7 @@ import convertToLTR from '@libs/convertToLTR';
 import {canUseTouchScreen} from '@libs/DeviceCapabilities';
 import {containsOnlyCustomEmoji as containsOnlyCustomEmojiUtil, containsOnlyEmojis as containsOnlyEmojisUtil, splitTextWithEmojis} from '@libs/EmojiUtils';
 import hydrateEmojiHtml from '@libs/hydrateEmojiHtml';
+import normalizeChatBlockSpacing from '@libs/normalizeChatBlockSpacing';
 import Parser from '@libs/Parser';
 import {getHtmlWithAttachmentID, getTextFromHtml} from '@libs/ReportActionsUtils';
 import {buildMentionedRoomPlaceholderMap} from '@libs/ReportIDToNameMapUtils';
@@ -54,15 +55,29 @@ type TextCommentFragmentProps = {
 
     /** Text of an IOU report action */
     iouMessage?: string;
+
+    /** Whether to normalize the message's block spacing and Unicode bullets (used for Concierge's long-form replies) */
+    shouldNormalizeBlockSpacing?: boolean;
 };
 
-function TextCommentFragment({fragment, styleAsDeleted, reportActionID, styleAsMuted = false, source, style, displayAsGroup, iouMessage = ''}: TextCommentFragmentProps) {
+function TextCommentFragment({
+    fragment,
+    styleAsDeleted,
+    reportActionID,
+    styleAsMuted = false,
+    source,
+    style,
+    displayAsGroup,
+    iouMessage = '',
+    shouldNormalizeBlockSpacing = false,
+}: TextCommentFragmentProps) {
     const theme = useTheme();
     const styles = useThemeStyles();
-    const {html = ''} = fragment ?? {};
+    const {html: fragmentHtml = ''} = fragment ?? {};
+    const html = shouldNormalizeBlockSpacing ? normalizeChatBlockSpacing(fragmentHtml) : fragmentHtml;
     // `text` only feeds the emoji checks and the plain-text branch, which is never taken when the HTML has a room mention,
     // so a placeholder name keeps the emoji checks right without subscribing every comment to the report collection.
-    const text = getTextFromHtml(html, undefined, buildMentionedRoomPlaceholderMap(html));
+    const text = getTextFromHtml(fragmentHtml, undefined, buildMentionedRoomPlaceholderMap(fragmentHtml));
     const {translate} = useLocalize();
     const {shouldUseNarrowLayout} = useResponsiveLayout();
     const {adjustExpensifyLinksForEnv} = useEnvironmentActions();

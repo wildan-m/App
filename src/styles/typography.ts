@@ -26,6 +26,7 @@ const lineHeightScale = {
     micro: variables.lineHeightSmall,
     label: variables.lineHeightNormal,
     text: variables.fontSizeNormalHeight,
+    chatText: variables.lineHeightChatMessage,
     pageHeader: variables.lineHeightXLarge,
     h2: variables.lineHeightSizeH2,
     h1: variables.lineHeightSizeH1,

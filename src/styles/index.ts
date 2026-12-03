@@ -307,7 +307,7 @@ const webViewStyles = (theme: ThemeColors) =>
                 marginBottom: 0,
             },
             h1: {
-                marginBottom: 8,
+                marginBottom: variables.chatBlockGap,
             },
         },
 
@@ -402,10 +402,37 @@ const staticStyles = (theme: ThemeColors) =>
 
         numberedListItemMarker: {
             fontSize: variables.fontSizeNormal,
-            lineHeight: variables.fontSizeNormalHeight,
-            minWidth: 32,
+            lineHeight: variables.lineHeightChatMessage,
+            minWidth: variables.chatListMarkerWidth,
             textAlign: 'right',
             paddingHorizontal: 8,
+        },
+
+        bulletListItemMarker: {
+            width: variables.chatListMarkerWidth,
+            height: variables.lineHeightChatMessage,
+            alignItems: 'center',
+            justifyContent: 'center',
+        },
+
+        bulletListItemDot: {
+            width: variables.chatListBulletSize,
+            height: variables.chatListBulletSize,
+            borderRadius: variables.chatListBulletSize / 2,
+            backgroundColor: theme.text,
+        },
+
+        chatList: {
+            marginTop: variables.chatBlockGap,
+            marginBottom: 20,
+        },
+
+        chatBlockGap: {
+            height: variables.chatBlockGap,
+        },
+
+        chatMessageLineHeight: {
+            lineHeight: variables.lineHeightChatMessage,
         },
 
         autoCompleteSuggestionContainer: {
@@ -2591,7 +2618,7 @@ const staticStyles = (theme: ThemeColors) =>
             color: theme.text,
             fontSize: variables.fontSizeNormal,
             ...FontUtils.fontFamily.platform.EXP_NEUE,
-            lineHeight: variables.lineHeightXLarge,
+            lineHeight: variables.lineHeightChatMessage,
             maxWidth: '100%',
             ...whiteSpace.preWrap,
             ...wordBreak.breakWord,

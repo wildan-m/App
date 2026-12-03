@@ -1,5 +1,6 @@
 import variables from '@styles/variables';
 
+import type {ViewStyle} from 'react-native';
 import type {TNode} from 'react-native-render-html';
 
 type Predicate = (node: TNode) => boolean;
@@ -160,8 +161,31 @@ function getCodeBlockText(tnode: TNode): string {
     return tnode.children.map(getCodeBlockText).join('');
 }
 
+function isRenderedSibling(node: TNode): boolean {
+    if (node.tagName === 'edited') {
+        return false;
+    }
+    return !('data' in node && typeof node.data === 'string' && !node.data.trim());
+}
+
+/**
+ * Removes a list's top or bottom margin when nothing is rendered before or after it in its parent,
+ * so a list at the start or end of a message doesn't add extra space at the message boundary.
+ */
+function getListBoundaryStyle(tnode: TNode): ViewStyle {
+    const siblings = tnode.parent?.children ?? [];
+    const index = siblings.indexOf(tnode);
+    if (index === -1) {
+        return {};
+    }
+    const hasPreviousSibling = siblings.slice(0, index).some(isRenderedSibling);
+    const hasNextSibling = siblings.slice(index + 1).some(isRenderedSibling);
+    return {...(!hasPreviousSibling && {marginTop: 0}), ...(!hasNextSibling && {marginBottom: 0})};
+}
+
 export {
     computeEmbeddedMaxWidth,
+    getListBoundaryStyle,
     isChildOfComment,
     isChildOfH1,
     isDeletedNode,

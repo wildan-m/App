@@ -101,6 +101,11 @@ export default {
     fontSizeXXLarge: 28,
     fontSizeXXXLarge: getValueUsingPixelRatio(32, 37),
     fontSizeNormalHeight: getValueUsingPixelRatio(20, 28),
+    // Chat messages use a proportional 1.4 line height instead of the fixed 20px of fontSizeNormalHeight
+    lineHeightChatMessage: Math.round(getValueUsingPixelRatio(15, 21) * 1.4),
+    chatBlockGap: 12,
+    chatListMarkerWidth: 32,
+    chatListBulletSize: 6,
     fontSizeEReceiptLarge: 44,
     fontSizeSignInHeroLarge: 48,
     fontSizeSignInHeroMedium: 38,
