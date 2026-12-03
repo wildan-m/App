@@ -4032,7 +4032,7 @@ function isPolicyChangeLogDeleteMemberMessage(
 }
 
 function getWorkspaceDescriptionUpdatedMessage(translate: LocalizedTranslate, action: ReportAction) {
-    const {oldDescription, newDescription} = getOriginalMessage(action as ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.UPDATE_DESCRIPTION>) ?? {};
+    const {oldDescription, newDescription} = getOriginalMessage(isPolicyChangeLogAction(action) ? action : undefined) ?? {};
     const message =
         typeof oldDescription === 'string' && newDescription ? translate('workspaceActions.updateWorkspaceDescription', newDescription, oldDescription) : getReportActionText(action);
     return message;
@@ -4045,7 +4045,7 @@ function getWorkspaceRulesDocumentUpdatedMessage(translate: LocalizedTranslate, 
 }
 
 function getWorkspaceCurrencyUpdateMessage(translate: LocalizedTranslate, action: ReportAction) {
-    const {oldCurrency, newCurrency} = getOriginalMessage(action as ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.UPDATE_CURRENCY>) ?? {};
+    const {oldCurrency, newCurrency} = getOriginalMessage(isPolicyChangeLogAction(action) ? action : undefined) ?? {};
     const message = oldCurrency && newCurrency ? translate('workspaceActions.updatedWorkspaceCurrencyAction', oldCurrency, newCurrency) : getReportActionText(action);
     return message;
 }
@@ -4064,7 +4064,7 @@ const getAutoReportingFrequencyDisplayNames = (translate: LocalizedTranslate): A
 });
 
 function getWorkspaceFrequencyUpdateMessage(translate: LocalizedTranslate, action: ReportAction): string {
-    const {oldFrequency, newFrequency} = getOriginalMessage(action as ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.UPDATE_AUTO_REPORTING_FREQUENCY>) ?? {};
+    const {oldFrequency, newFrequency} = getOriginalMessage(isPolicyChangeLogAction(action) ? action : undefined) ?? {};
 
     if (!oldFrequency || !newFrequency) {
         return getReportActionText(action);
@@ -4156,8 +4156,7 @@ function getWorkspaceCategoryUpdateMessage(
     shouldShowFullList = false,
     personalDetails?: OnyxEntry<PersonalDetailsList>,
 ): string {
-    const {categoryName, oldValue, newName, oldName, updatedField, newValue, currency} =
-        getOriginalMessage(action as ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.ADD_CATEGORY>) ?? {};
+    const {categoryName, oldValue, newName, oldName, updatedField, newValue, currency} = getOriginalMessage(isPolicyChangeLogAction(action) ? action : undefined) ?? {};
 
     const decodedOptionName = getDecodedCategoryName(categoryName ?? '');
 
@@ -4264,7 +4263,7 @@ function getWorkspaceCategoryUpdateMessage(
 }
 
 function getWorkspaceCategoriesUpdatedMessage(translate: LocalizedTranslate, action: ReportAction): string {
-    const {count} = getOriginalMessage(action as ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.UPDATE_CATEGORIES>) ?? {};
+    const {count} = getOriginalMessage(isPolicyChangeLogAction(action) ? action : undefined) ?? {};
     const parsedCount = typeof count === 'number' ? count : Number(count);
 
     if (!Number.isNaN(parsedCount)) {
@@ -4275,7 +4274,7 @@ function getWorkspaceCategoriesUpdatedMessage(translate: LocalizedTranslate, act
 }
 
 function getWorkspaceTaxUpdateMessage(translate: LocalizedTranslate, action: ReportAction): string {
-    const {taxName, oldValue, newValue, updatedField} = getOriginalMessage(action as ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.ADD_TAX>) ?? {};
+    const {taxName, oldValue, newValue, updatedField} = getOriginalMessage(isPolicyChangeLogAction(action) ? action : undefined) ?? {};
     const normalizeTaxValue = (value: unknown): string | number | boolean | undefined =>
         typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean' ? value : undefined;
 
@@ -4295,7 +4294,7 @@ function getWorkspaceTaxUpdateMessage(translate: LocalizedTranslate, action: Rep
 }
 
 function getCustomTaxNameUpdateMessage(translate: LocalizedTranslate, action: ReportAction): string {
-    const {oldName = '', newName} = getOriginalMessage(action as ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.UPDATE_CUSTOM_TAX_NAME>) ?? {};
+    const {oldName = '', newName} = getOriginalMessage(isPolicyChangeLogAction(action) ? action : undefined) ?? {};
 
     if (newName) {
         return translate('workspaceActions.updateCustomTaxName', oldName, newName);
@@ -4305,7 +4304,7 @@ function getCustomTaxNameUpdateMessage(translate: LocalizedTranslate, action: Re
 }
 
 function getCurrencyDefaultTaxUpdateMessage(translate: LocalizedTranslate, action: ReportAction): string {
-    const {oldName = '', newName} = getOriginalMessage(action as ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.UPDATE_CURRENCY_DEFAULT_TAX>) ?? {};
+    const {oldName = '', newName} = getOriginalMessage(isPolicyChangeLogAction(action) ? action : undefined) ?? {};
 
     if (newName) {
         return translate('workspaceActions.updateCurrencyDefaultTax', oldName, newName);
@@ -4315,7 +4314,7 @@ function getCurrencyDefaultTaxUpdateMessage(translate: LocalizedTranslate, actio
 }
 
 function getForeignCurrencyDefaultTaxUpdateMessage(translate: LocalizedTranslate, action: ReportAction): string {
-    const {oldName = '', newName} = getOriginalMessage(action as ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.UPDATE_FOREIGN_CURRENCY_DEFAULT_TAX>) ?? {};
+    const {oldName = '', newName} = getOriginalMessage(isPolicyChangeLogAction(action) ? action : undefined) ?? {};
 
     if (newName) {
         return translate('workspaceActions.updateForeignCurrencyDefaultTax', oldName, newName);
@@ -4325,8 +4324,7 @@ function getForeignCurrencyDefaultTaxUpdateMessage(translate: LocalizedTranslate
 }
 
 function getWorkspaceTagUpdateMessage(translate: LocalizedTranslate, action: ReportAction | undefined): string {
-    const {tagListName, tagName, enabled, newName, newValue, oldName, oldValue, updatedField, count} =
-        getOriginalMessage(action as ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.ADD_CATEGORY>) ?? {};
+    const {tagListName, tagName, enabled, newName, newValue, oldName, oldValue, updatedField, count} = getOriginalMessage(isPolicyChangeLogAction(action) ? action : undefined) ?? {};
 
     if (action?.actionName === CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.ADD_TAG && tagListName && tagName) {
         return translate('workspaceActions.addTag', tagListName, tagName);
@@ -4364,7 +4362,7 @@ function getWorkspaceTagUpdateMessage(translate: LocalizedTranslate, action: Rep
 }
 
 function getTagListNameUpdatedMessage(translate: LocalizedTranslate, action: ReportAction): string {
-    const {oldName, newName} = getOriginalMessage(action as ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.UPDATE_TAG_LIST_NAME>) ?? {};
+    const {oldName, newName} = getOriginalMessage(isPolicyChangeLogAction(action) ? action : undefined) ?? {};
     if (newName && oldName) {
         return translate('workspaceActions.updateTagListName', oldName, newName);
     }
@@ -4372,7 +4370,7 @@ function getTagListNameUpdatedMessage(translate: LocalizedTranslate, action: Rep
 }
 
 function getTagListUpdatedMessage(translate: LocalizedTranslate, action: ReportAction): string {
-    const {tagListName} = getOriginalMessage(action as ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.UPDATE_TAG_LIST>) ?? {};
+    const {tagListName} = getOriginalMessage(isPolicyChangeLogAction(action) ? action : undefined) ?? {};
     if (tagListName) {
         return translate('workspaceActions.updateTagList', tagListName);
     }
@@ -4380,7 +4378,7 @@ function getTagListUpdatedMessage(translate: LocalizedTranslate, action: ReportA
 }
 
 function getTagListUpdatedRequiredMessage(translate: LocalizedTranslate, action: ReportAction): string {
-    const {tagListsName, isRequired} = getOriginalMessage(action as ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.UPDATE_TAG_LIST_REQUIRED>) ?? {};
+    const {tagListsName, isRequired} = getOriginalMessage(isPolicyChangeLogAction(action) ? action : undefined) ?? {};
     if (tagListsName) {
         return translate('workspaceActions.updateTagListRequired', tagListsName, !!isRequired);
     }
@@ -4388,7 +4386,7 @@ function getTagListUpdatedRequiredMessage(translate: LocalizedTranslate, action:
 }
 
 function getWorkspaceCustomUnitUpdatedMessage(translate: LocalizedTranslate, action: ReportAction): string {
-    const {oldValue, newValue, customUnitName, updatedField} = getOriginalMessage(action as ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.UPDATE_CUSTOM_UNIT>) ?? {};
+    const {oldValue, newValue, customUnitName, updatedField} = getOriginalMessage(isPolicyChangeLogAction(action) ? action : undefined) ?? {};
 
     if (customUnitName === 'Distance' && updatedField === 'taxEnabled' && typeof newValue === 'boolean') {
         return translate('workspaceActions.updateCustomUnitTaxEnabled', newValue);
@@ -4406,7 +4404,7 @@ function getWorkspaceCustomUnitUpdatedMessage(translate: LocalizedTranslate, act
 }
 
 function getWorkspaceCustomUnitRateImportedMessage(translate: LocalizedTranslate, action: ReportAction): string {
-    const {customUnitName} = getOriginalMessage(action as ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.IMPORT_CUSTOM_UNIT_RATES>) ?? {};
+    const {customUnitName} = getOriginalMessage(isPolicyChangeLogAction(action) ? action : undefined) ?? {};
 
     if (customUnitName) {
         return translate('workspaceActions.importCustomUnitRates', customUnitName);
@@ -4417,7 +4415,7 @@ function getWorkspaceCustomUnitRateImportedMessage(translate: LocalizedTranslate
 
 function getWorkspaceCustomUnitRateAddedMessage(translate: LocalizedTranslate, dateFnsLocale: DateFnsLocale | undefined, action: ReportAction): string {
     const {customUnitName, rateName, rate, currency, unit, startDate, endDate, taxClaimablePercentage, taxRateName} =
-        getOriginalMessage(action as ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.ADD_CUSTOM_UNIT_RATE>) ?? {};
+        getOriginalMessage(isPolicyChangeLogAction(action) ? action : undefined) ?? {};
 
     if (rateName && rate !== undefined && currency && unit) {
         const unitLabel = unit === CONST.CUSTOM_UNITS.DISTANCE_UNIT_MILES ? translate('common.mile') : translate('common.kilometer');
@@ -4480,7 +4478,7 @@ function getWorkspaceCustomUnitRateUpdatedMessage(translate: LocalizedTranslate,
         newEndDate,
         oldStartDate,
         oldEndDate,
-    } = getOriginalMessage(action as ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.UPDATE_CUSTOM_UNIT_RATE>) ?? {};
+    } = getOriginalMessage(isPolicyChangeLogAction(action) ? action : undefined) ?? {};
 
     const {RATE_CHANGELOG_UPDATED_FIELD} = CONST.CUSTOM_UNITS;
 
@@ -4548,7 +4546,7 @@ function getConciergeAutoSelectDistanceRateMessage(translate: LocalizedTranslate
 }
 
 function getWorkspaceCustomUnitRateDeletedMessage(translate: LocalizedTranslate, action: ReportAction): string {
-    const {customUnitName, rateName} = getOriginalMessage(action as ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.DELETE_CUSTOM_UNIT_RATE>) ?? {};
+    const {customUnitName, rateName} = getOriginalMessage(isPolicyChangeLogAction(action) ? action : undefined) ?? {};
     if (customUnitName && rateName) {
         return translate('workspaceActions.deleteCustomUnitRate', customUnitName, rateName);
     }
@@ -4557,8 +4555,7 @@ function getWorkspaceCustomUnitRateDeletedMessage(translate: LocalizedTranslate,
 }
 
 function getWorkspaceCustomUnitSubRateUpdatedMessage(translate: LocalizedTranslate, action: ReportAction): string {
-    const {customUnitName, customUnitRateName, oldValue, newValue, updatedField, customUnitSubRateName} =
-        getOriginalMessage(action as ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.UPDATE_CUSTOM_UNIT_SUB_RATE>) ?? {};
+    const {customUnitName, customUnitRateName, oldValue, newValue, updatedField, customUnitSubRateName} = getOriginalMessage(isPolicyChangeLogAction(action) ? action : undefined) ?? {};
     if (customUnitName && customUnitRateName && customUnitSubRateName && updatedField && typeof oldValue === 'string' && typeof newValue === 'string') {
         return translate('workspaceActions.updateCustomUnitSubRate', customUnitName, customUnitRateName, customUnitSubRateName, oldValue, newValue, updatedField);
     }
@@ -4566,8 +4563,7 @@ function getWorkspaceCustomUnitSubRateUpdatedMessage(translate: LocalizedTransla
 }
 
 function getWorkspaceCustomUnitSubRateDeletedMessage(translate: LocalizedTranslate, action: ReportAction): string {
-    const {customUnitName, customUnitRateName, removedSubRateName} =
-        getOriginalMessage(action as ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.DELETE_CUSTOM_UNIT_SUB_RATE>) ?? {};
+    const {customUnitName, customUnitRateName, removedSubRateName} = getOriginalMessage(isPolicyChangeLogAction(action) ? action : undefined) ?? {};
     if (customUnitName && customUnitRateName && removedSubRateName) {
         return translate('workspaceActions.removedCustomUnitSubRate', customUnitName, customUnitRateName, removedSubRateName);
     }
@@ -4575,7 +4571,7 @@ function getWorkspaceCustomUnitSubRateDeletedMessage(translate: LocalizedTransla
 }
 
 function getWorkspaceReportFieldAddMessage(translate: LocalizedTranslate, action: ReportAction): string {
-    const {fieldName, fieldType, defaultValue} = getOriginalMessage(action as ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.ADD_CATEGORY>) ?? {};
+    const {fieldName, fieldType, defaultValue} = getOriginalMessage(isPolicyChangeLogAction(action) ? action : undefined) ?? {};
 
     if (fieldName && fieldType) {
         return translate('workspaceActions.addedReportField', translate(getReportFieldTypeTranslationKey(fieldType as PolicyReportFieldType)).toLowerCase(), fieldName, defaultValue);
@@ -4585,8 +4581,7 @@ function getWorkspaceReportFieldAddMessage(translate: LocalizedTranslate, action
 }
 
 function getWorkspaceReportFieldUpdateMessage(translate: LocalizedTranslate, action: ReportAction): string {
-    const {updateType, fieldName, defaultValue, optionName, allEnabled, optionEnabled, toggledOptionsCount} =
-        getOriginalMessage(action as ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.UPDATE_REPORT_FIELD>) ?? {};
+    const {updateType, fieldName, defaultValue, optionName, allEnabled, optionEnabled, toggledOptionsCount} = getOriginalMessage(isPolicyChangeLogAction(action) ? action : undefined) ?? {};
 
     if (updateType === 'updatedDefaultValue' && fieldName && defaultValue) {
         return translate('workspaceActions.updateReportFieldDefaultValue', defaultValue, fieldName);
@@ -4612,7 +4607,7 @@ function getWorkspaceReportFieldUpdateMessage(translate: LocalizedTranslate, act
 }
 
 function getWorkspaceReportFieldDeleteMessage(translate: LocalizedTranslate, action: ReportAction): string {
-    const {fieldType, fieldName} = getOriginalMessage(action as ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.ADD_CATEGORY>) ?? {};
+    const {fieldType, fieldName} = getOriginalMessage(isPolicyChangeLogAction(action) ? action : undefined) ?? {};
 
     if (fieldType && fieldName) {
         return translate('workspaceActions.deleteReportField', {
@@ -4625,7 +4620,7 @@ function getWorkspaceReportFieldDeleteMessage(translate: LocalizedTranslate, act
 }
 
 function getWorkspaceUpdateFieldMessage(translate: LocalizedTranslate, action: ReportAction): string {
-    const {newValue, oldValue, updatedField} = getOriginalMessage(action as ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.UPDATE_FIELD>) ?? {};
+    const {newValue, oldValue, updatedField} = getOriginalMessage(isPolicyChangeLogAction(action) ? action : undefined) ?? {};
 
     const newValueTranslationKey = CONST.POLICY.APPROVAL_MODE_TRANSLATION_KEYS[newValue as keyof typeof CONST.POLICY.APPROVAL_MODE_TRANSLATION_KEYS];
     const oldValueTranslationKey = CONST.POLICY.APPROVAL_MODE_TRANSLATION_KEYS[oldValue as keyof typeof CONST.POLICY.APPROVAL_MODE_TRANSLATION_KEYS];
@@ -4724,7 +4719,7 @@ function formatAddressToString(address: CompanyAddressOriginalMessage['newAddres
 }
 
 function getCompanyAddressUpdateMessage(translate: LocalizedTranslate, action: ReportAction): string {
-    const originalMessage = getOriginalMessage(action as ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.UPDATE_ADDRESS>) as CompanyAddressOriginalMessage | undefined;
+    const originalMessage = getOriginalMessage(isPolicyChangeLogAction(action) ? action : undefined) as CompanyAddressOriginalMessage | undefined;
 
     if (!originalMessage) {
         return getReportActionText(action);
@@ -4740,7 +4735,7 @@ function getCompanyAddressUpdateMessage(translate: LocalizedTranslate, action: R
 }
 
 function getWorkspaceFeatureEnabledMessage(translate: LocalizedTranslate, action: ReportAction): string {
-    const {enabled, featureName} = getOriginalMessage(action as ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.UPDATE_FEATURE_ENABLED>) ?? {};
+    const {enabled, featureName} = getOriginalMessage(isPolicyChangeLogAction(action) ? action : undefined) ?? {};
 
     return translate('workspaceActions.updatedFeatureEnabled', {
         enabled: !!enabled,
@@ -4749,7 +4744,7 @@ function getWorkspaceFeatureEnabledMessage(translate: LocalizedTranslate, action
 }
 
 function getWorkspaceAttendeeTrackingUpdateMessage(translate: LocalizedTranslate, action: ReportAction): string {
-    const {enabled} = getOriginalMessage(action as ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.UPDATE_IS_ATTENDEE_TRACKING_ENABLED>) ?? {};
+    const {enabled} = getOriginalMessage(isPolicyChangeLogAction(action) ? action : undefined) ?? {};
 
     return translate('workspaceActions.updatedAttendeeTracking', {enabled: !!enabled});
 }
@@ -4782,7 +4777,7 @@ function getRequiresTagMessage(translate: LocalizedTranslate, action: ReportActi
 }
 
 function getRequireCompanyCardsEnabledMessage(translate: LocalizedTranslate, action: ReportAction): string {
-    const {enabled} = getOriginalMessage(action as ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.UPDATE_REQUIRE_COMPANY_CARDS_ENABLED>) ?? {};
+    const {enabled} = getOriginalMessage(isPolicyChangeLogAction(action) ? action : undefined) ?? {};
 
     return translate('workspaceActions.updatedRequireCompanyCards', {enabled: !!enabled});
 }
@@ -4799,7 +4794,7 @@ function getCurrencyConversionFeeMessage(translate: LocalizedTranslate, action: 
 }
 
 function getAutoPayApprovedReportsEnabledMessage(translate: LocalizedTranslate, action: ReportAction): string {
-    const {enabled} = getOriginalMessage(action as ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.UPDATE_AUTO_PAY_APPROVED_REPORTS_ENABLED>) ?? {};
+    const {enabled} = getOriginalMessage(isPolicyChangeLogAction(action) ? action : undefined) ?? {};
 
     return translate('workspaceActions.updatedAutoPayApprovedReports', {enabled: !!enabled});
 }
@@ -4812,8 +4807,7 @@ function formatTax(taxName?: string, taxPercentage?: string): string {
 }
 
 function getCategoryTaxRateMessage(translate: LocalizedTranslate, action: ReportAction): string {
-    const {categoryName, oldTaxName, oldTaxPercentage, newTaxName, newTaxPercentage} =
-        getOriginalMessage(action as ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.UPDATE_CATEGORY_TAX_RATE>) ?? {};
+    const {categoryName, oldTaxName, oldTaxPercentage, newTaxName, newTaxPercentage} = getOriginalMessage(isPolicyChangeLogAction(action) ? action : undefined) ?? {};
 
     if (!categoryName || !newTaxName || !oldTaxName) {
         return getReportActionText(action);
@@ -4830,7 +4824,7 @@ function getCategoryTaxRateMessage(translate: LocalizedTranslate, action: Report
 }
 
 function getAutoReimbursementMessage(translate: LocalizedTranslate, action: ReportAction, convertToDisplayString: CurrencyListActionsContextType['convertToDisplayString']): string {
-    const {oldLimit, newLimit, currency} = getOriginalMessage(action as ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.UPDATE_AUTO_REIMBURSEMENT>) ?? {};
+    const {oldLimit, newLimit, currency} = getOriginalMessage(isPolicyChangeLogAction(action) ? action : undefined) ?? {};
 
     if ((oldLimit === undefined || oldLimit === null || oldLimit === 0) && typeof newLimit === 'number' && newLimit !== 0) {
         const newLimitFormatted = convertToDisplayString(newLimit, currency);
@@ -4850,7 +4844,7 @@ function getAutoReimbursementMessage(translate: LocalizedTranslate, action: Repo
 }
 
 function getMccGroupCategoryMessage(translate: LocalizedTranslate, action: ReportAction): string {
-    const {mccGroupName, oldCategory, newCategory} = getOriginalMessage(action as ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.UPDATE_MCC_GROUP_CATEGORY>) ?? {};
+    const {mccGroupName, oldCategory, newCategory} = getOriginalMessage(isPolicyChangeLogAction(action) ? action : undefined) ?? {};
 
     if (!mccGroupName || !oldCategory || !newCategory) {
         return getReportActionText(action);
@@ -4894,9 +4888,7 @@ function formatMemberListWithAnd(members: Array<{email: string; name: string}>):
 }
 
 function getDefaultApproverUpdateMessage(translate: LocalizedTranslate, action: ReportAction): string {
-    const originalMessage = getOriginalMessage(action as ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.UPDATE_DEFAULT_APPROVER>) as
-        | DefaultApproverOriginalMessage
-        | undefined;
+    const originalMessage = getOriginalMessage(isPolicyChangeLogAction(action) ? action : undefined) as DefaultApproverOriginalMessage | undefined;
 
     if (!originalMessage) {
         return getReportActionText(action);
@@ -4989,7 +4981,7 @@ function buildOverLimitForwardsToMessage(
 }
 
 function getSubmitsToUpdateMessage(translate: LocalizedTranslate, action: ReportAction): string {
-    const originalMessage = getOriginalMessage(action as ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.UPDATE_SUBMITS_TO>) as SubmitsToOriginalMessage | undefined;
+    const originalMessage = getOriginalMessage(isPolicyChangeLogAction(action) ? action : undefined) as SubmitsToOriginalMessage | undefined;
 
     if (!originalMessage) {
         return getReportActionText(action);
@@ -5005,7 +4997,7 @@ function getSubmitsToUpdateMessage(translate: LocalizedTranslate, action: Report
 }
 
 function getForwardsToUpdateMessage(translate: LocalizedTranslate, action: ReportAction): string {
-    const originalMessage = getOriginalMessage(action as ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.UPDATE_FORWARDS_TO>) as ForwardsToOriginalMessage | undefined;
+    const originalMessage = getOriginalMessage(isPolicyChangeLogAction(action) ? action : undefined) as ForwardsToOriginalMessage | undefined;
 
     if (!originalMessage) {
         return getReportActionText(action);
@@ -5056,7 +5048,7 @@ function getApprovalLimitUpdateMessage(translate: LocalizedTranslate, action: Re
 }
 
 function getInvoiceCompanyNameUpdateMessage(translate: LocalizedTranslate, action: ReportAction): string {
-    const {newValue, oldValue} = getOriginalMessage(action as ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.UPDATE_INVOICE_COMPANY_NAME>) ?? {};
+    const {newValue, oldValue} = getOriginalMessage(isPolicyChangeLogAction(action) ? action : undefined) ?? {};
 
     if (typeof newValue === 'string') {
         return translate('workspaceActions.changedInvoiceCompanyName', {newValue, oldValue: typeof oldValue === 'string' ? oldValue : undefined});
@@ -5066,7 +5058,7 @@ function getInvoiceCompanyNameUpdateMessage(translate: LocalizedTranslate, actio
 }
 
 function getInvoiceCompanyWebsiteUpdateMessage(translate: LocalizedTranslate, action: ReportAction): string {
-    const {newValue, oldValue} = getOriginalMessage(action as ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.UPDATE_INVOICE_COMPANY_WEBSITE>) ?? {};
+    const {newValue, oldValue} = getOriginalMessage(isPolicyChangeLogAction(action) ? action : undefined) ?? {};
 
     if (typeof newValue === 'string') {
         return translate('workspaceActions.changedInvoiceCompanyWebsite', {newValue, oldValue: typeof oldValue === 'string' ? oldValue : undefined});
@@ -5076,7 +5068,7 @@ function getInvoiceCompanyWebsiteUpdateMessage(translate: LocalizedTranslate, ac
 }
 
 function getReimburserUpdateMessage(translate: LocalizedTranslate, action: ReportAction): string {
-    const originalMessage = getOriginalMessage(action as ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.UPDATE_REIMBURSER>);
+    const originalMessage = getOriginalMessage(isPolicyChangeLogAction(action) ? action : undefined);
 
     if (originalMessage?.reimburser?.email && originalMessage?.previousReimburser?.email) {
         const newReimburser = formatPhoneNumber(originalMessage.reimburser.email);
@@ -5089,7 +5081,7 @@ function getReimburserUpdateMessage(translate: LocalizedTranslate, action: Repor
 }
 
 function getWorkspaceReimbursementUpdateMessage(translate: LocalizedTranslate, action: ReportAction): string {
-    const {enabled} = getOriginalMessage(action as ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.UPDATE_REIMBURSEMENT_ENABLED>) ?? {};
+    const {enabled} = getOriginalMessage(isPolicyChangeLogAction(action) ? action : undefined) ?? {};
 
     if (action.actionName === CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.UPDATE_REIMBURSEMENT_ENABLED && typeof enabled === 'boolean') {
         return translate('workspaceActions.updateReimbursementEnabled', enabled);
@@ -5107,7 +5099,7 @@ type UpdateACHAccountOriginalMessage = {
 
 function getUpdateACHAccountMessage(translate: LocalizedTranslate, action: ReportAction): string {
     const {bankAccountName, maskedBankAccountNumber, oldBankAccountName, oldMaskedBankAccountNumber} =
-        (getOriginalMessage(action as ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.UPDATE_ACH_ACCOUNT>) as UpdateACHAccountOriginalMessage | undefined) ?? {};
+        (getOriginalMessage(isPolicyChangeLogAction(action) ? action : undefined) as UpdateACHAccountOriginalMessage | undefined) ?? {};
 
     if (!!maskedBankAccountNumber && !oldMaskedBankAccountNumber) {
         return translate('workspaceActions.setDefaultBankAccount', {bankAccountName: bankAccountName ?? '', maskedBankAccountNumber});
@@ -5133,8 +5125,7 @@ function getPolicyChangeLogMaxExpenseAmountNoReceiptMessage(
     action: ReportAction,
     convertToDisplayString: CurrencyListActionsContextType['convertToDisplayString'],
 ): string {
-    const {oldMaxExpenseAmountNoReceipt, newMaxExpenseAmountNoReceipt, currency} =
-        getOriginalMessage(action as ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.UPDATE_MAX_EXPENSE_AMOUNT_NO_RECEIPT>) ?? {};
+    const {oldMaxExpenseAmountNoReceipt, newMaxExpenseAmountNoReceipt, currency} = getOriginalMessage(isPolicyChangeLogAction(action) ? action : undefined) ?? {};
 
     if (typeof oldMaxExpenseAmountNoReceipt === 'number' && typeof newMaxExpenseAmountNoReceipt === 'number') {
         const oldIsDisabled = oldMaxExpenseAmountNoReceipt === CONST.DISABLED_MAX_EXPENSE_VALUE;
@@ -5161,8 +5152,7 @@ function getPolicyChangeLogMaxExpenseAmountNoItemizedReceiptMessage(
     action: ReportAction,
     convertToDisplayString: CurrencyListActionsContextType['convertToDisplayString'],
 ): string {
-    const {oldMaxExpenseAmountNoItemizedReceipt, newMaxExpenseAmountNoItemizedReceipt, currency} =
-        getOriginalMessage(action as ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.UPDATE_MAX_EXPENSE_AMOUNT_NO_ITEMIZED_RECEIPT>) ?? {};
+    const {oldMaxExpenseAmountNoItemizedReceipt, newMaxExpenseAmountNoItemizedReceipt, currency} = getOriginalMessage(isPolicyChangeLogAction(action) ? action : undefined) ?? {};
 
     if (typeof oldMaxExpenseAmountNoItemizedReceipt === 'number' && typeof newMaxExpenseAmountNoItemizedReceipt === 'number') {
         const isOldLimitDisabled = oldMaxExpenseAmountNoItemizedReceipt === CONST.DISABLED_MAX_EXPENSE_VALUE;
@@ -5189,8 +5179,7 @@ function getPolicyChangeLogMaxExpenseAmountMessage(
     action: ReportAction,
     convertToDisplayString: CurrencyListActionsContextType['convertToDisplayString'],
 ): string {
-    const {oldMaxExpenseAmount, newMaxExpenseAmount, currency} =
-        getOriginalMessage(action as ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.UPDATE_MAX_EXPENSE_AMOUNT>) ?? {};
+    const {oldMaxExpenseAmount, newMaxExpenseAmount, currency} = getOriginalMessage(isPolicyChangeLogAction(action) ? action : undefined) ?? {};
 
     if (typeof oldMaxExpenseAmount === 'number' && typeof newMaxExpenseAmount === 'number') {
         const oldIsDisabled = oldMaxExpenseAmount === CONST.DISABLED_MAX_EXPENSE_VALUE;
@@ -5213,7 +5202,7 @@ function getPolicyChangeLogMaxExpenseAmountMessage(
 }
 
 function getPolicyChangeLogMaxExpenseAgeMessage(translate: LocalizedTranslate, action: ReportAction): string {
-    const {oldMaxExpenseAge, newMaxExpenseAge} = getOriginalMessage(action as ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.UPDATE_MAX_EXPENSE_AGE>) ?? {};
+    const {oldMaxExpenseAge, newMaxExpenseAge} = getOriginalMessage(isPolicyChangeLogAction(action) ? action : undefined) ?? {};
 
     if (typeof oldMaxExpenseAge === 'number' && typeof newMaxExpenseAge === 'number') {
         const oldIsDisabled = oldMaxExpenseAge === CONST.POLICY.DISABLED_MAX_EXPENSE_AGE;
@@ -5236,7 +5225,7 @@ function getPolicyChangeLogMaxExpenseAgeMessage(translate: LocalizedTranslate, a
 }
 
 function getPolicyChangeLogDefaultBillableMessage(translate: LocalizedTranslate, action: ReportAction): string {
-    const {oldDefaultBillable, newDefaultBillable} = getOriginalMessage(action as ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.UPDATE_DEFAULT_BILLABLE>) ?? {};
+    const {oldDefaultBillable, newDefaultBillable} = getOriginalMessage(isPolicyChangeLogAction(action) ? action : undefined) ?? {};
 
     if (typeof oldDefaultBillable === 'string' && typeof newDefaultBillable === 'string') {
         return translate('workspaceActions.updateDefaultBillable', oldDefaultBillable, newDefaultBillable);
@@ -5246,7 +5235,7 @@ function getPolicyChangeLogDefaultBillableMessage(translate: LocalizedTranslate,
 }
 
 function getPolicyChangeLogDefaultReimbursableMessage(translate: LocalizedTranslate, action: ReportAction): string {
-    const {oldDefaultReimbursable, newDefaultReimbursable} = getOriginalMessage(action as ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.UPDATE_DEFAULT_REIMBURSABLE>) ?? {};
+    const {oldDefaultReimbursable, newDefaultReimbursable} = getOriginalMessage(isPolicyChangeLogAction(action) ? action : undefined) ?? {};
 
     if (typeof oldDefaultReimbursable === 'string' && typeof newDefaultReimbursable === 'string') {
         return translate('workspaceActions.updateDefaultReimbursable', oldDefaultReimbursable, newDefaultReimbursable);
@@ -5256,7 +5245,7 @@ function getPolicyChangeLogDefaultReimbursableMessage(translate: LocalizedTransl
 }
 
 function getPolicyChangeLogDefaultTitleMessage(translate: LocalizedTranslate, action: ReportAction): string {
-    const {oldDefaultTitle, newDefaultTitle} = getOriginalMessage(action as ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.UPDATE_DEFAULT_TITLE>) ?? {};
+    const {oldDefaultTitle, newDefaultTitle} = getOriginalMessage(isPolicyChangeLogAction(action) ? action : undefined) ?? {};
 
     if (typeof oldDefaultTitle === 'string' && typeof newDefaultTitle === 'string') {
         return translate('workspaceActions.changedCustomReportNameFormula', oldDefaultTitle, newDefaultTitle);
@@ -5266,7 +5255,7 @@ function getPolicyChangeLogDefaultTitleMessage(translate: LocalizedTranslate, ac
 }
 
 function getPolicyChangeLogDefaultTitleEnforcedMessage(translate: LocalizedTranslate, action: ReportAction): string {
-    const {value} = getOriginalMessage(action as ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.UPDATE_DEFAULT_TITLE_ENFORCED>) ?? {};
+    const {value} = getOriginalMessage(isPolicyChangeLogAction(action) ? action : undefined) ?? {};
 
     if (typeof value === 'boolean') {
         return translate('workspaceActions.updateDefaultTitleEnforced', value);
@@ -5430,8 +5419,7 @@ function getRenamedAction(translate: LocalizedTranslate, reportAction: OnyxEntry
 }
 
 function getAddedApprovalRuleMessage(translate: LocalizedTranslate, reportAction: OnyxEntry<ReportAction>) {
-    const {name, approverAccountID, approverEmail, field, approverName} =
-        getOriginalMessage(reportAction as ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.ADD_APPROVER_RULE>) ?? {};
+    const {name, approverAccountID, approverEmail, field, approverName} = getOriginalMessage(isPolicyChangeLogAction(reportAction) ? reportAction : undefined) ?? {};
 
     if (name && approverAccountID && approverEmail && field && approverName) {
         return translate('workspaceActions.addApprovalRule', approverEmail, approverName, field, name);
@@ -5441,8 +5429,7 @@ function getAddedApprovalRuleMessage(translate: LocalizedTranslate, reportAction
 }
 
 function getDeletedApprovalRuleMessage(translate: LocalizedTranslate, reportAction: OnyxEntry<ReportAction>) {
-    const {name, approverAccountID, approverEmail, field, approverName} =
-        getOriginalMessage(reportAction as ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.DELETE_APPROVER_RULE>) ?? {};
+    const {name, approverAccountID, approverEmail, field, approverName} = getOriginalMessage(isPolicyChangeLogAction(reportAction) ? reportAction : undefined) ?? {};
 
     if (name && approverAccountID && approverEmail && field && approverName) {
         return translate('workspaceActions.deleteApprovalRule', approverEmail, approverName, field, name);
@@ -5460,8 +5447,7 @@ function getActionableCardFraudAlertResolutionMessage(translate: LocalizedTransl
 }
 
 function getUpdatedApprovalRuleMessage(translate: LocalizedTranslate, reportAction: OnyxEntry<ReportAction>) {
-    const {field, oldApproverEmail, oldApproverName, newApproverEmail, newApproverName, name} =
-        getOriginalMessage(reportAction as ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.UPDATE_APPROVER_RULE>) ?? {};
+    const {field, oldApproverEmail, oldApproverName, newApproverEmail, newApproverName, name} = getOriginalMessage(isPolicyChangeLogAction(reportAction) ? reportAction : undefined) ?? {};
 
     if (field && oldApproverEmail && newApproverEmail && name) {
         return translate('workspaceActions.updateApprovalRule', field, name, newApproverEmail, newApproverName, oldApproverEmail, oldApproverName);
@@ -5513,7 +5499,7 @@ function getDemotedFromWorkspaceMessage(translate: LocalizedTranslate, reportAct
 }
 
 function getUpdatedAuditRateMessage(translate: LocalizedTranslate, reportAction: OnyxEntry<ReportAction>) {
-    const {oldAuditRate, newAuditRate} = getOriginalMessage(reportAction as ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.UPDATE_AUDIT_RATE>) ?? {};
+    const {oldAuditRate, newAuditRate} = getOriginalMessage(isPolicyChangeLogAction(reportAction) ? reportAction : undefined) ?? {};
 
     if (typeof oldAuditRate !== 'number' || typeof newAuditRate !== 'number') {
         return getReportActionText(reportAction);
@@ -5526,11 +5512,7 @@ function getUpdatedManualApprovalThresholdMessage(
     reportAction: OnyxEntry<ReportAction>,
     convertToDisplayString: CurrencyListActionsContextType['convertToDisplayString'],
 ) {
-    const {
-        oldLimit,
-        newLimit,
-        currency = CONST.CURRENCY.USD,
-    } = getOriginalMessage(reportAction as ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.UPDATE_MANUAL_APPROVAL_THRESHOLD>) ?? {};
+    const {oldLimit, newLimit, currency = CONST.CURRENCY.USD} = getOriginalMessage(isPolicyChangeLogAction(reportAction) ? reportAction : undefined) ?? {};
 
     if (typeof oldLimit !== 'number' || typeof newLimit !== 'number') {
         return getReportActionText(reportAction);
@@ -5539,7 +5521,7 @@ function getUpdatedManualApprovalThresholdMessage(
 }
 
 function getAddedBudgetMessage(translate: LocalizedTranslate, reportAction: OnyxEntry<ReportAction>, policy: OnyxEntry<Policy>) {
-    const {newValue, categoryName, tagName, entityType} = getOriginalMessage(reportAction as ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.ADD_BUDGET>) ?? {};
+    const {newValue, categoryName, tagName, entityType} = getOriginalMessage(isPolicyChangeLogAction(reportAction) ? reportAction : undefined) ?? {};
     const entityName = entityType === 'tag' ? tagName : categoryName;
     const value = newValue as PolicyBudgetFrequency;
 
@@ -5561,7 +5543,7 @@ function getAddedBudgetMessage(translate: LocalizedTranslate, reportAction: Onyx
 }
 
 function getUpdatedBudgetMessage(translate: LocalizedTranslate, reportAction: OnyxEntry<ReportAction>, policy: OnyxEntry<Policy>) {
-    const {newValue, oldValue, categoryName, tagName, entityType} = getOriginalMessage(reportAction as ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.UPDATE_BUDGET>) ?? {};
+    const {newValue, oldValue, categoryName, tagName, entityType} = getOriginalMessage(isPolicyChangeLogAction(reportAction) ? reportAction : undefined) ?? {};
     const entityName = entityType === 'tag' ? tagName : categoryName;
     const updated = newValue as PolicyBudgetFrequency | undefined;
     const previous = oldValue as PolicyBudgetFrequency | undefined;
@@ -5597,7 +5579,7 @@ function getUpdatedBudgetMessage(translate: LocalizedTranslate, reportAction: On
 }
 
 function getDeletedBudgetMessage(translate: LocalizedTranslate, reportAction: OnyxEntry<ReportAction>, policy: OnyxEntry<Policy>) {
-    const {oldValue, categoryName, entityType, tagName} = getOriginalMessage(reportAction as ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.DELETE_BUDGET>) ?? {};
+    const {oldValue, categoryName, entityType, tagName} = getOriginalMessage(isPolicyChangeLogAction(reportAction) ? reportAction : undefined) ?? {};
     const entityName = entityType === 'tag' ? tagName : categoryName;
     const previous = oldValue as PolicyBudgetFrequency | undefined;
 
@@ -5623,7 +5605,7 @@ function getDeletedBudgetMessage(translate: LocalizedTranslate, reportAction: On
 }
 
 function getUpdatedTimeEnabledMessage(translate: LocalizedTranslate, reportAction: OnyxEntry<ReportAction>) {
-    const {enabled} = getOriginalMessage(reportAction as ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.UPDATE_TIME_ENABLED>) ?? {};
+    const {enabled} = getOriginalMessage(isPolicyChangeLogAction(reportAction) ? reportAction : undefined) ?? {};
 
     if (typeof enabled === 'boolean') {
         return translate('workspaceActions.updatedTimeEnabled', enabled);
@@ -5633,7 +5615,7 @@ function getUpdatedTimeEnabledMessage(translate: LocalizedTranslate, reportActio
 }
 
 function getUpdatedTimeRateMessage(translate: LocalizedTranslate, reportAction: OnyxEntry<ReportAction>, convertToDisplayString: CurrencyListActionsContextType['convertToDisplayString']) {
-    const {newRate, oldRate, currency} = getOriginalMessage(reportAction as ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.UPDATE_TIME_RATE>) ?? {};
+    const {newRate, oldRate, currency} = getOriginalMessage(isPolicyChangeLogAction(reportAction) ? reportAction : undefined) ?? {};
 
     const newRateText = newRate !== undefined ? convertToDisplayString(convertToBackendAmount(newRate), currency) : undefined;
     const oldRateText = oldRate !== undefined ? convertToDisplayString(convertToBackendAmount(oldRate), currency) : undefined;
@@ -5794,8 +5776,7 @@ function getUpdatedEmployeeOfficeLocationMessage(translate: LocalizedTranslate, 
 }
 
 function getUpdatedProhibitedExpensesMessage(translate: LocalizedTranslate, reportAction: OnyxEntry<ReportAction>) {
-    const {newProhibitedExpenses, oldProhibitedExpenses} =
-        getOriginalMessage(reportAction as ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.UPDATE_PROHIBITED_EXPENSES>) ?? {};
+    const {newProhibitedExpenses, oldProhibitedExpenses} = getOriginalMessage(isPolicyChangeLogAction(reportAction) ? reportAction : undefined) ?? {};
 
     if (!newProhibitedExpenses || !oldProhibitedExpenses) {
         return getReportActionText(reportAction);
@@ -5814,7 +5795,7 @@ function getUpdatedProhibitedExpensesMessage(translate: LocalizedTranslate, repo
 }
 
 function getUpdatedReimbursementChoiceMessage(translate: LocalizedTranslate, reportAction: OnyxEntry<ReportAction>) {
-    const {newChoice, oldChoice} = getOriginalMessage(reportAction as ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.UPDATE_REIMBURSEMENT_CHOICE>) ?? {};
+    const {newChoice, oldChoice} = getOriginalMessage(isPolicyChangeLogAction(reportAction) ? reportAction : undefined) ?? {};
 
     if (!newChoice || !oldChoice) {
         return getReportActionText(reportAction);
@@ -5827,7 +5808,7 @@ function getUpdatedReimbursementChoiceMessage(translate: LocalizedTranslate, rep
 }
 
 function getSetAutoJoinMessage(translate: LocalizedTranslate, reportAction: OnyxEntry<ReportAction>) {
-    const {enabled} = getOriginalMessage(reportAction as ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.SET_AUTO_JOIN>) ?? {};
+    const {enabled} = getOriginalMessage(isPolicyChangeLogAction(reportAction) ? reportAction : undefined) ?? {};
 
     if (typeof enabled === 'boolean') {
         return translate('workspaceActions.setAutoJoin', {enabled});
@@ -5837,7 +5818,7 @@ function getSetAutoJoinMessage(translate: LocalizedTranslate, reportAction: Onyx
 }
 
 function getUpdatedDefaultTitleMessage(translate: LocalizedTranslate, reportAction: OnyxEntry<ReportAction>) {
-    const {newDefaultTitle, oldDefaultTitle} = getOriginalMessage(reportAction as ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.UPDATE_DEFAULT_TITLE>) ?? {};
+    const {newDefaultTitle, oldDefaultTitle} = getOriginalMessage(isPolicyChangeLogAction(reportAction) ? reportAction : undefined) ?? {};
 
     if (!newDefaultTitle || !oldDefaultTitle) {
         return getReportActionText(reportAction);
@@ -5847,7 +5828,7 @@ function getUpdatedDefaultTitleMessage(translate: LocalizedTranslate, reportActi
 }
 
 function getUpdatedAutoHarvestingMessage(translate: LocalizedTranslate, reportAction: OnyxEntry<ReportAction>) {
-    const {value} = getOriginalMessage(reportAction as ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.UPDATE_AUTO_HARVESTING>) ?? {};
+    const {value} = getOriginalMessage(isPolicyChangeLogAction(reportAction) ? reportAction : undefined) ?? {};
 
     if (typeof value === 'boolean') {
         return translate('workspaceActions.updatedAutoHarvesting', value);
@@ -5869,7 +5850,7 @@ function getUpdatedIndividualBudgetNotificationMessage(translate: LocalizedTrans
         totalSpend,
         unsubmittedSpend,
         userEmail,
-    } = getOriginalMessage(reportAction as ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.INDIVIDUAL_BUDGET_NOTIFICATION>) ?? {};
+    } = getOriginalMessage(isPolicyChangeLogAction(reportAction) ? reportAction : undefined) ?? {};
 
     if (
         !budgetAmount ||
@@ -5918,7 +5899,7 @@ function getUpdatedSharedBudgetNotificationMessage(translate: LocalizedTranslate
         totalSpend,
         unsubmittedSpend,
         summaryLinkMessage,
-    } = getOriginalMessage(reportAction as ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.SHARED_BUDGET_NOTIFICATION>) ?? {};
+    } = getOriginalMessage(isPolicyChangeLogAction(reportAction) ? reportAction : undefined) ?? {};
 
     if (
         !budgetAmount ||
@@ -5955,7 +5936,7 @@ function getUpdatedSharedBudgetNotificationMessage(translate: LocalizedTranslate
 }
 
 function getUpdatedOwnershipMessage(translate: LocalizedTranslate, reportAction: OnyxEntry<ReportAction>, policy: OnyxEntry<Policy>) {
-    const {oldOwnerEmail, oldOwnerName} = getOriginalMessage(reportAction as ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.UPDATE_OWNERSHIP>) ?? {};
+    const {oldOwnerEmail, oldOwnerName} = getOriginalMessage(isPolicyChangeLogAction(reportAction) ? reportAction : undefined) ?? {};
 
     if (!oldOwnerEmail || !oldOwnerName) {
         return getReportActionText(reportAction);
