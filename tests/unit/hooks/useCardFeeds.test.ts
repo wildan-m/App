@@ -18,6 +18,7 @@ const domainID = 12345678;
 // Real feed names that are already in the spell-check dictionary
 const oldStyleFeed = CONST.COMPANY_CARD.FEED_BANK_NAME.AMEX_FILE_DOWNLOAD;
 const oauthFeed = CONST.COMPANY_CARD.FEED_BANK_NAME.AMEX_DIRECT;
+const siblingOauthFeed = CONST.COMPANY_CARD.FEED_BANK_NAME.CHASE;
 
 describe('useCardFeeds', () => {
     beforeAll(() => {
@@ -29,15 +30,15 @@ describe('useCardFeeds', () => {
         await waitForBatchedUpdates();
     });
 
-    describe('effectiveWorkspaceAccountID fallback for domain-based card accounts', () => {
-        it('returns feeds from the linked domain when workspaceAccountID is 0 and a feed has preferredPolicy matching the policy', async () => {
+    describe('domain-based card accounts without a workspace account', () => {
+        it('does not return an unlinked feed just because another feed on the same domain prefers the policy', async () => {
             await Onyx.merge(`${ONYXKEYS.COLLECTION.POLICY}${policyID}`, {policyAccountID: 0});
             await Onyx.merge(`${ONYXKEYS.COLLECTION.SHARED_NVP_PRIVATE_DOMAIN_MEMBER}${domainID}`, {
                 settings: {
                     companyCards: {
-                        // Old-style feed linking the domain to this policy — no cards, will be filtered by the gray zone rule
+                        // Old-style feed linking the domain to this policy
                         [oldStyleFeed]: {preferredPolicy: policyID, liabilityType: 'corporate'},
-                        // Active OAuth feed with no preferredPolicy — should appear because domainID matches effectiveWorkspaceAccountID
+                        // Active OAuth feed with no preferredPolicy and no linked policies, so it is not linked to this workspace
                         [oauthFeed]: {preferredPolicy: '', liabilityType: 'corporate'},
                     },
                     oAuthAccountDetails: {
@@ -56,8 +57,38 @@ describe('useCardFeeds', () => {
             await waitFor(() => {
                 const [workspaceFeeds] = result.current;
                 const feedKeys = Object.keys(workspaceFeeds ?? {});
-                expect(feedKeys.some((key) => key.includes(oauthFeed))).toBe(true);
-                expect(Object.values(workspaceFeeds ?? {}).every((feed) => feed.domainID === domainID)).toBe(true);
+                expect(feedKeys.some((key) => key.includes(oauthFeed))).toBe(false);
+            });
+        });
+
+        it('returns only the linked feed when an unlinked sibling feed shares its domain', async () => {
+            await Onyx.merge(`${ONYXKEYS.COLLECTION.POLICY}${policyID}`, {policyAccountID: 0});
+            await Onyx.merge(`${ONYXKEYS.COLLECTION.SHARED_NVP_PRIVATE_DOMAIN_MEMBER}${domainID}`, {
+                settings: {
+                    companyCards: {
+                        [oauthFeed]: {preferredPolicy: '', linkedPolicyIDs: [policyID], liabilityType: 'corporate'},
+                        [siblingOauthFeed]: {preferredPolicy: '', liabilityType: 'corporate'},
+                    },
+                    oAuthAccountDetails: {
+                        [oauthFeed]: {credentials: 'xxxx', expiration: 9999999999, accountList: ['Card 1']},
+                        [siblingOauthFeed]: {credentials: 'xxxx', expiration: 9999999999, accountList: ['Card 2']},
+                    },
+                },
+            });
+            await Onyx.merge(`${ONYXKEYS.COLLECTION.WORKSPACE_CARDS_LIST}${domainID}_${oauthFeed}`, {
+                '123': {cardID: 123, cardName: 'Card 1'},
+            });
+            await Onyx.merge(`${ONYXKEYS.COLLECTION.WORKSPACE_CARDS_LIST}${domainID}_${siblingOauthFeed}`, {
+                '456': {cardID: 456, cardName: 'Card 2'},
+            });
+            await waitForBatchedUpdates();
+
+            const {result} = renderHook(() => useCardFeeds(policyID));
+            await waitForBatchedUpdates();
+
+            await waitFor(() => {
+                const [workspaceFeeds] = result.current;
+                expect(Object.keys(workspaceFeeds ?? {})).toEqual([getCardFeedWithDomainID(oauthFeed, domainID)]);
             });
         });
 
@@ -87,7 +118,7 @@ describe('useCardFeeds', () => {
             });
         });
 
-        it('does not use the fallback when workspaceAccountID is non-zero', async () => {
+        it('does not return an unlinked domain feed when the workspace has its own account', async () => {
             const policyAccountID = 99999999;
             await Onyx.merge(`${ONYXKEYS.COLLECTION.POLICY}${policyID}`, {policyAccountID});
             await Onyx.merge(`${ONYXKEYS.COLLECTION.SHARED_NVP_PRIVATE_DOMAIN_MEMBER}${domainID}`, {

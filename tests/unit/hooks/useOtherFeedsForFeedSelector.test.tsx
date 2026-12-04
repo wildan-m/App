@@ -221,6 +221,39 @@ describe('useOtherFeedsForFeedSelector', () => {
         expect(React.isValidElement(result.current.at(0)?.leftElement)).toBe(true);
     });
 
+    it('should list an unlinked domain feed under other workspaces while its linked sibling stays out', () => {
+        // Given a domain with one feed linked to the current policy and an unlinked sibling feed, where only the linked feed is in the available list
+        const linkedFeedKey = `oauth.chase.com${CONST.COMPANY_CARD.FEED_KEY_SEPARATOR}999`;
+        mockUseCompanyCards.mockReturnValue({feedName: undefined, companyCardFeeds: {[linkedFeedKey]: {feed: 'oauth.chase.com'}}});
+        mockVisibleFeeds([
+            {
+                id: '999_oauth.chase.com',
+                feed: 'oauth.chase.com',
+                fundID: '999',
+                name: 'Chase feed',
+                linkedPolicyIDs: [currentPolicyID],
+                country: 'US',
+            },
+            {
+                id: '999_oauth.brex.com',
+                feed: 'oauth.brex.com',
+                fundID: '999',
+                name: 'Brex feed',
+                country: 'US',
+            },
+        ]);
+
+        // When the hook builds the other-workspace rows
+        const {result} = renderHook(() => useOtherFeedsForFeedSelector(currentPolicyID));
+
+        // Then only the unlinked sibling is offered, so the admin can link it before assigning cards
+        expect(result.current).toHaveLength(1);
+        expect(result.current.at(0)).toMatchObject({
+            value: '999_oauth.brex.com',
+            selectionValue: `oauth.brex.com${CONST.COMPANY_CARD.FEED_KEY_SEPARATOR}999`,
+        });
+    });
+
     it('should leave selectionValue undefined when the feed has no valid fundID', () => {
         // Given a feed whose fundID cannot be parsed, so there is no `${feed}${separator}${fundID}` key it could match in the available list
         mockVisibleFeeds([
