@@ -9,10 +9,10 @@ import VICTORY_HTML_ELEMENT_MODELS from '@components/HTMLEngineProvider/HTMLRend
 import themes from '@styles/theme';
 import ThemeContext from '@styles/theme/context/ThemeContext';
 
-import type {TNode} from 'react-native-render-html';
+import type {TNode} from '@native-html/render';
 
+import {TRenderEngineProvider} from '@native-html/render';
 import React from 'react';
-import {TRenderEngineProvider} from 'react-native-render-html';
 
 // react-native-render-html/lib/commonjs/TRenderEngineProvider.js references
 // `defaultSystemFonts` in a default parameter, but only imports `_defaultSystemFonts`.
