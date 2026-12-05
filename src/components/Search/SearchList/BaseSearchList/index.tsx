@@ -8,6 +8,7 @@ import FullWidthTableRowCell from '@components/Table/columnResize/FullWidthTable
 
 import useActiveElementRole from '@hooks/useActiveElementRole';
 import useArrowKeyFocusManager from '@hooks/useArrowKeyFocusManager';
+import useDebounce from '@hooks/useDebounce';
 import useKeyboardShortcut from '@hooks/useKeyboardShortcut';
 import useOnyx from '@hooks/useOnyx';
 import useStableIndexedHandler from '@hooks/useStableIndexedHandler';
@@ -92,12 +93,21 @@ function BaseSearchList({
         hasKeyBeenPressed.current = true;
     };
 
+    const scrollToFocusedIndex = (index: number) => scrollToIndex?.(index);
+
+    // A held arrow key repeats ~30 times a second, and each scroll re-lays out the list, so arrow-key scrolls are capped to keep up with the focus.
+    const debouncedScrollToFocusedIndex = useDebounce(scrollToFocusedIndex, CONST.TIMING.LIST_SCROLLING_DEBOUNCE_TIME, {
+        leading: true,
+        trailing: true,
+        maxWait: CONST.TIMING.LIST_SCROLLING_DEBOUNCE_TIME,
+    });
+
     const [focusedIndex, setFocusedIndex] = useArrowKeyFocusManager({
         initialFocusedIndex: -1,
         maxIndex: flattenedItemsLength - 1,
         isActive: isFocused && !isModalVisible,
-        onFocusedIndexChange: (index: number) => {
-            scrollToIndex?.(index);
+        onFocusedIndexChange: (index: number, shouldScrollHint: boolean) => {
+            (shouldScrollHint ? debouncedScrollToFocusedIndex : scrollToFocusedIndex)(index);
         },
         onArrowUpDownCallback: () => {
             ref?.current?.announceProgrammaticScroll();
