@@ -1,5 +1,6 @@
 import MenuItem from '@components/MenuItem';
 import MenuItemField from '@components/MenuItem/presets/MenuItemField';
+import ReportFieldInlineInput from '@components/MoneyRequestReportView/ReportFieldInlineInput';
 import OfflineWithFeedback from '@components/OfflineWithFeedback';
 import ParentNavigationSubtitle from '@components/ParentNavigationSubtitle';
 
@@ -10,17 +11,17 @@ import useParentReportAction from '@hooks/useParentReportAction';
 import {usePersonalDetail} from '@hooks/usePersonalDetails';
 import usePolicy from '@hooks/usePolicy';
 import useReportIsArchived from '@hooks/useReportIsArchived';
+import useSaveReportField from '@hooks/useSaveReportField';
 import useSubmittedAndForwardedReportActions from '@hooks/useSubmittedAndForwardedReportActions';
 import useThemeStyles from '@hooks/useThemeStyles';
 
-import createDynamicRoute from '@libs/Navigation/helpers/dynamicRoutesUtils/createDynamicRoute';
-import Navigation from '@libs/Navigation/Navigation';
 import {
     canEditReportTitle,
     getAvailableReportFields,
     getInvoiceReceiverPolicyID,
     getParentNavigationSubtitle,
     getReportFieldKey,
+    getTitleFieldWithFallback,
     isInvoiceReport as isInvoiceReportUtil,
     isMoneyRequest as isMoneyRequestUtil,
     isMoneyRequestReport as isMoneyRequestReportUtil,
@@ -34,7 +35,6 @@ import {clearPolicyRoomNameErrors} from '@userActions/Report';
 
 import CONST from '@src/CONST';
 import ONYXKEYS from '@src/ONYXKEYS';
-import {DYNAMIC_ROUTES} from '@src/ROUTES';
 import {loginSelector} from '@src/selectors/PersonalDetails';
 import type * as OnyxTypes from '@src/types/onyx';
 import {isEmptyObject} from '@src/types/utils/EmptyObject';
@@ -95,8 +95,11 @@ function ReportDetailsTitleSectionContent({report}: ReportDetailsTitleSectionCon
         const fields = getAvailableReportFields(report, Object.values(policy?.fieldList ?? {}));
         return fields.find((reportField) => isReportFieldOfTypeTitle(reportField));
     })();
-    const fieldKey = getReportFieldKey(titleField?.fieldID);
     const isFieldDisabled = isReportFieldDisabled(report, titleField, policy, rules, reportOwnerLogin, reportManagerLogin, submittedAndForwardedActions);
+    // The report may have no title field of its own, the same fallback the report field editor page uses
+    const inlineTitleField = titleField ?? getTitleFieldWithFallback(policy);
+    const fieldKey = getReportFieldKey(inlineTitleField.fieldID);
+    const saveReportField = useSaveReportField(report, policy);
 
     const shouldShowEditableTitleField =
         caseID !== CASES.MONEY_REQUEST && canEditReportTitle(report, policy, currentUserAccountID, rules, reportOwnerLogin, reportManagerLogin, submittedAndForwardedActions);
@@ -113,34 +116,33 @@ function ReportDetailsTitleSectionContent({report}: ReportDetailsTitleSectionCon
                 key={`menuItem-${fieldKey}`}
                 onClose={() => clearPolicyRoomNameErrors(report.reportID)}
             >
-                <View style={[styles.flex1]}>
-                    <MenuItem.Root
-                        sentryLabel={CONST.SENTRY_LABEL.REPORT_DETAILS.TITLE}
-                        accessibilityLabel={[translate('task.title'), reportName].filter(Boolean).join(', ')}
-                        onPress={
-                            shouldShowEditableTitleField && !isFieldDisabled && report.policyID
-                                ? () => {
-                                      if (!report.policyID) {
-                                          return;
-                                      }
-
-                                      Navigation.navigate(createDynamicRoute(DYNAMIC_ROUTES.EDIT_REPORT_FIELD.getRoute(report.policyID, CONST.REPORT_FIELD_TITLE_FIELD_ID)));
-                                  }
-                                : undefined
-                        }
-                    >
-                        <MenuItem.Row>
-                            <MenuItemField.Content name={translate('task.title')}>
-                                {!!reportName && <MenuItem.FieldValue style={styles.newKansasLarge}>{reportName}</MenuItem.FieldValue>}
-                            </MenuItemField.Content>
-                            {shouldShowEditableTitleField && !isFieldDisabled && (
-                                <MenuItem.Trailing>
-                                    <MenuItem.Chevron />
-                                </MenuItem.Trailing>
-                            )}
-                        </MenuItem.Row>
-                    </MenuItem.Root>
-                </View>
+                {shouldShowEditableTitleField && !isFieldDisabled ? (
+                    <View style={[styles.flex1, styles.ph5, styles.pv3]}>
+                        <ReportFieldInlineInput
+                            // Keyed on the report so switching reports seeds a fresh draft instead of carrying the previous title over
+                            key={`reportTitle-${report.reportID}`}
+                            reportField={inlineTitleField}
+                            fieldKey={fieldKey}
+                            value={reportName ?? ''}
+                            isDisabled={false}
+                            fieldList={policy?.fieldList}
+                            onSaveValue={(value) => saveReportField(inlineTitleField, value)}
+                        />
+                    </View>
+                ) : (
+                    <View style={[styles.flex1]}>
+                        <MenuItem.Root
+                            sentryLabel={CONST.SENTRY_LABEL.REPORT_DETAILS.TITLE}
+                            accessibilityLabel={[translate('task.title'), reportName].filter(Boolean).join(', ')}
+                        >
+                            <MenuItem.Row>
+                                <MenuItemField.Content name={translate('task.title')}>
+                                    {!!reportName && <MenuItem.FieldValue style={styles.newKansasLarge}>{reportName}</MenuItem.FieldValue>}
+                                </MenuItemField.Content>
+                            </MenuItem.Row>
+                        </MenuItem.Root>
+                    </View>
+                )}
             </OfflineWithFeedback>
             {shouldShowFurtherDetailsContent && (
                 <MenuItem.Root accessibilityLabel={translate('threads.from')}>

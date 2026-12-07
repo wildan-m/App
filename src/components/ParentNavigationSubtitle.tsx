@@ -66,6 +66,9 @@ type ParentNavigationSubtitleProps = {
     humanAgentName?: string;
 
     shouldShowFromPrefix?: boolean;
+
+    /** Renders the parent name as plain text, so taps fall through to an ancestor pressable instead of navigating */
+    shouldDisableNavigation?: boolean;
 };
 
 function ParentNavigationSubtitle({
@@ -85,6 +88,7 @@ function ParentNavigationSubtitle({
     humanAgentAccountID,
     humanAgentName,
     shouldShowFromPrefix = true,
+    shouldDisableNavigation = false,
 }: ParentNavigationSubtitleProps) {
     const currentRoute = useRoute();
     // We intentionally use isSmallScreenWidth (real device width), not shouldUseNarrowLayout — the latter is
@@ -294,7 +298,7 @@ function ParentNavigationSubtitle({
                 {!!reportName && (
                     <>
                         {shouldShowFromPrefix && <Text style={[styles.optionAlternateText, styles.textLabelSupporting, textStyles]}>{`${translate('threads.from')} `}</Text>}
-                        {hasAccessToParentReport ? (
+                        {hasAccessToParentReport && !shouldDisableNavigation ? (
                             <TextLink
                                 testID="parent-navigation-subtitle-link"
                                 onMouseEnter={onMouseEnter}

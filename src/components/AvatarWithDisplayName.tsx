@@ -1,14 +1,11 @@
 import useCurrentUserPersonalDetails from '@hooks/useCurrentUserPersonalDetails';
 import useIsInSidePanel from '@hooks/useIsInSidePanel';
-import {useMemoizedLazyExpensifyIcons} from '@hooks/useLazyAsset';
 import useLocalize from '@hooks/useLocalize';
 import useOnyx from '@hooks/useOnyx';
 import {useAllPersonalDetails} from '@hooks/usePersonalDetails';
 import usePolicy from '@hooks/usePolicy';
 import {useDerivedReportNamesByReportIDs} from '@hooks/useReportAttributes';
 import useReportIsArchived from '@hooks/useReportIsArchived';
-import useResponsiveLayout from '@hooks/useResponsiveLayout';
-import useSubmittedAndForwardedReportActions from '@hooks/useSubmittedAndForwardedReportActions';
 import useTheme from '@hooks/useTheme';
 import useThemeStyles from '@hooks/useThemeStyles';
 
@@ -16,13 +13,12 @@ import {isBillReport} from '@libs/BillUtils';
 import getNonEmptyStringOnyxID from '@libs/getNonEmptyStringOnyxID';
 import createDynamicRoute from '@libs/Navigation/helpers/dynamicRoutesUtils/createDynamicRoute';
 import Navigation from '@libs/Navigation/Navigation';
-import {getLoginByAccountID, getPersonalDetailsForAccountIDs} from '@libs/PersonalDetailsUtils';
+import {getPersonalDetailsForAccountIDs} from '@libs/PersonalDetailsUtils';
 import {getHumanAgentAccountIDFromReportAction, getHumanAgentFirstName} from '@libs/ReportActionsUtils';
 import {getReportNameFromNames} from '@libs/ReportAttributesUtils';
 import {getReportName} from '@libs/ReportNameUtils';
 import type {DisplayNameWithTooltips} from '@libs/ReportUtils';
 import {
-    canEditReportTitle,
     getChatRoomSubtitle,
     getDisplayNamesWithTooltips,
     getInvoiceReceiverPolicyID,
@@ -40,14 +36,12 @@ import {
     navigateToDetailsPage,
 } from '@libs/ReportUtils';
 
-import variables from '@styles/variables';
-
 import CONST from '@src/CONST';
 import ONYXKEYS from '@src/ONYXKEYS';
 import {DYNAMIC_ROUTES} from '@src/ROUTES';
 import type {Report} from '@src/types/onyx';
 
-import type {ColorValue, GestureResponderEvent, StyleProp, TextStyle, ViewStyle} from 'react-native';
+import type {ColorValue, StyleProp, TextStyle, ViewStyle} from 'react-native';
 import type {OnyxEntry} from 'react-native-onyx';
 import type {ValueOf} from 'type-fest';
 
@@ -59,7 +53,6 @@ import type {TransactionListItemType} from './Search/SearchList/ListItem/types';
 
 import ReportAvatar from './Avatar/connected/ReportAvatar';
 import DisplayNames from './DisplayNames';
-import Icon from './Icon';
 import ParentNavigationSubtitle from './ParentNavigationSubtitle';
 import PressableWithoutFeedback from './Pressable/PressableWithoutFeedback';
 import ReportHeaderTitleSkeleton from './ReportHeaderTitleSkeleton';
@@ -220,20 +213,14 @@ function AvatarWithDisplayName({
     const [personalDetails] = useAllPersonalDetails() ?? CONST.EMPTY_OBJECT;
     const [conciergeReportID] = useOnyx(ONYXKEYS.CONCIERGE_REPORT_ID);
     const [rules] = useOnyx(ONYXKEYS.COLLECTION.RULE);
-    // Only the title edit button reads these, and it only shows with detail page navigation, so headers without it skip the subscription
-    const submittedAndForwardedActions = useSubmittedAndForwardedReportActions(shouldEnableDetailPageNavigation ? report?.reportID : undefined);
     const policy = usePolicy(report?.policyID);
     const invoiceReceiverPolicy = usePolicy(invoiceReceiverPolicyID);
     const theme = useTheme();
     const styles = useThemeStyles();
-    // We need to use isSmallScreenWidth instead of shouldUseNarrowLayout to display the edit button only on large screens
-    // eslint-disable-next-line rulesdir/prefer-shouldUseNarrowLayout-instead-of-isSmallScreenWidth
-    const {isSmallScreenWidth} = useResponsiveLayout();
 
     const derivedReportNames = useDerivedReportNamesByReportIDs([report?.reportID, report?.parentReportID]);
     const isReportArchived = useReportIsArchived(report?.reportID);
     const isParentReportArchived = useReportIsArchived(report?.parentReportID);
-    const icons = useMemoizedLazyExpensifyIcons(['Pencil']);
 
     const parentReportAction = report?.parentReportActionID ? parentReportActions?.[report.parentReportActionID] : undefined;
     const parentReportActionActorAccountID = parentReportAction?.actorAccountID;
@@ -281,18 +268,6 @@ function AvatarWithDisplayName({
     const isStatusBadgeShown = !!report && !!title && isParentNavigationSubtitleShown;
     const statusTooltipText = shouldDisplayStatus ? getReportStatusTooltipTranslation({stateNum: report?.stateNum, statusNum: report?.statusNum, translate}) : undefined;
     const reportStatusColorStyle = shouldDisplayStatus ? getReportStatusColorStyle(theme, report?.stateNum, report?.statusNum) : {};
-    const shouldShowReportTitleEditButton =
-        shouldEnableDetailPageNavigation &&
-        !isSmallScreenWidth &&
-        canEditReportTitle(
-            report,
-            policy,
-            currentUserAccountID,
-            rules,
-            getLoginByAccountID(report?.ownerAccountID, personalDetails),
-            getLoginByAccountID(report?.managerID, personalDetails),
-            submittedAndForwardedActions,
-        );
     const humanAgentAccountID = getHumanAgentAccountIDFromReportAction(parentReportAction);
     const humanAgentName = getHumanAgentFirstName(parentReportAction, personalDetails);
 
@@ -300,22 +275,7 @@ function AvatarWithDisplayName({
         navigateToDetailsPage(report, isInSidePanel);
     };
 
-    const navigateToEditReportTitle = (event?: GestureResponderEvent | KeyboardEvent) => {
-        event?.stopPropagation?.();
-        if (!report?.policyID) {
-            return;
-        }
-
-        Navigation.navigate(createDynamicRoute(DYNAMIC_ROUTES.EDIT_REPORT_FIELD.getRoute(report.policyID, CONST.REPORT_FIELD_TITLE_FIELD_ID)));
-    };
-
     const showActorDetails = () => {
-        // We should navigate to the details page if the report is a IOU/expense report
-        if (shouldEnableDetailPageNavigation) {
-            goToDetailsPage();
-            return;
-        }
-
         if (isExpenseReport(report) && report?.ownerAccountID) {
             Navigation.navigate(createDynamicRoute(DYNAMIC_ROUTES.PROFILE.getRoute(report.ownerAccountID)));
             return;
@@ -369,7 +329,8 @@ function AvatarWithDisplayName({
             {!!report && !!title && (
                 <View style={[styles.flex1, styles.flexRow, styles.alignItemsCenter, styles.justifyContentBetween]}>
                     <View accessibilityLabel={title}>
-                        {shouldEnableAvatarNavigation ? (
+                        {/* With detail page navigation the whole header is one click area handled by the outer pressable, so the avatar gets no pressable of its own */}
+                        {shouldEnableAvatarNavigation && !shouldEnableDetailPageNavigation ? (
                             <PressableWithoutFeedback
                                 sentryLabel={CONST.SENTRY_LABEL.AVATAR_WITH_DISPLAY_NAME.SHOW_ACTOR_DETAILS}
                                 onPress={showActorDetails}
@@ -384,32 +345,14 @@ function AvatarWithDisplayName({
                     </View>
 
                     <View style={[styles.flex1, styles.flexColumn]}>
-                        {shouldShowReportTitleEditButton ? (
-                            <PressableWithoutFeedback
-                                sentryLabel={CONST.SENTRY_LABEL.HEADER_VIEW.DETAILS_BUTTON}
-                                onPress={navigateToEditReportTitle}
-                                style={[styles.flexRow, styles.alignItemsCenter, styles.alignSelfStart, styles.mw100]}
-                                accessibilityLabel={title}
-                                role={CONST.ROLE.BUTTON}
-                            >
-                                <View style={styles.flexShrink1}>{displayNameContent}</View>
-                                <Icon
-                                    src={icons.Pencil}
-                                    width={variables.iconSizeExtraSmall}
-                                    height={variables.iconSizeExtraSmall}
-                                    additionalStyles={styles.ml1}
-                                    fill={theme.icon}
-                                />
-                            </PressableWithoutFeedback>
-                        ) : (
-                            displayNameContent
-                        )}
+                        {displayNameContent}
                         {hasParentNavigationSubtitle && (
                             <ParentNavigationSubtitle
                                 parentNavigationSubtitleData={parentNavigationSubtitleData}
                                 reportID={report?.reportID}
                                 parentReportID={report?.parentReportID}
                                 parentReportActionID={report?.parentReportActionID}
+                                shouldDisableNavigation={shouldEnableDetailPageNavigation}
                                 pressableStyles={[styles.alignSelfStart, styles.mw100]}
                                 openParentReportInCurrentTab={openParentReportInCurrentTab}
                                 statusText={statusText}

@@ -23,6 +23,7 @@ import useWindowDimensions from '@hooks/useWindowDimensions';
 
 import {hasCircularReferences} from '@libs/Formula';
 import type {FieldList} from '@libs/Formula';
+import {isReportFieldOfTypeTitle} from '@libs/ReportUtils';
 import StringUtils from '@libs/StringUtils';
 
 import EditReportFieldDropdown from '@pages/EditReportFieldDropdown';
@@ -97,7 +98,8 @@ function ReportFieldInlineInput({reportField, fieldKey, value, isDisabled, error
     }
 
     const label = Str.UCFirst(reportField.name);
-    const isReadOnly = isDisabled || reportField.type === CONST.REPORT_FIELD_TYPES.FORMULA;
+    // The title field is formula-backed but editable: typing a name saves it over the formula via `updateReportName`, the same as the report field editor page
+    const isReadOnly = isDisabled || (reportField.type === CONST.REPORT_FIELD_TYPES.FORMULA && !isReportFieldOfTypeTitle(reportField));
 
     const saveDraftValue = () => {
         const draftWithoutLineBreaks = StringUtils.lineBreaksToSpaces(draftValue);
