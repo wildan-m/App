@@ -27,6 +27,8 @@ import useThemeStyles from '@hooks/useThemeStyles';
 
 import variables from '@styles/variables';
 
+import CONST from '@src/CONST';
+
 import type {TupleToUnion} from 'type-fest';
 import type {CartesianChartRenderArg, ChartBounds, PointsArray, Scale} from 'victory-native';
 
@@ -56,6 +58,7 @@ function VerticalBarChartCanvas({
     shouldShowLabels = true,
     shouldWrapLabels = false,
     labelSteps,
+    shouldAnimateDataChanges = false,
     chartWidth,
     fontManager,
 }: VerticalBarChartCanvasProps) {
@@ -232,6 +235,7 @@ function VerticalBarChartCanvas({
                 color={color}
                 barWidth={groupedBarWidth}
                 barCount={data.length}
+                animate={shouldAnimateDataChanges ? {type: 'timing', duration: CONST.INSIGHTS.PUSHED_UPDATE_ANIMATION.GRAPH_DURATION} : undefined}
                 roundedCorners={{
                     topLeft: BAR_CORNER_RADIUS,
                     topRight: BAR_CORNER_RADIUS,
@@ -281,6 +285,7 @@ function VerticalBarChartCanvas({
                     barWidth={groupedBarWidth}
                     barCount={data.length}
                     colors={stack.map((seriesItem) => seriesItem.color ?? VictoryTheme.colors.default)}
+                    animate={shouldAnimateDataChanges ? {type: 'timing', duration: CONST.INSIGHTS.PUSHED_UPDATE_ANIMATION.GRAPH_DURATION} : undefined}
                 />
             </Group>
         );

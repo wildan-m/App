@@ -55,6 +55,7 @@ import type {InsightsDashboardChart, InsightsDashboardState} from './resolveDash
 import InsightsAICardRow from './ai/InsightsAICardRow';
 import useShownAIInsights from './ai/useShownAIInsights';
 import InsightsChartWidget from './charts/InsightsChartWidget';
+import InsightsCollapsibleNote from './charts/InsightsCollapsibleNote';
 import InsightsFutureExpensesNote from './charts/InsightsFutureExpensesNote';
 import InsightsPageControls from './controls/InsightsPageControls';
 import InsightsTagLevelControl from './controls/InsightsTagLevelControl';
@@ -340,12 +341,16 @@ function InsightsDashboardContent({
                     />
                 </InsightsChartWidget.Controls>
             )}
-            {isHeadline && !!asOfDate && !!futureExpenses?.count && (
-                <InsightsFutureExpensesNote
-                    futureExpenses={futureExpenses}
-                    asOfDate={asOfDate}
-                    filters={filters}
-                />
+            {isHeadline && !!asOfDate && (
+                <InsightsCollapsibleNote isShown={!!futureExpenses?.count}>
+                    {!!futureExpenses?.count && (
+                        <InsightsFutureExpensesNote
+                            futureExpenses={futureExpenses}
+                            asOfDate={asOfDate}
+                            filters={filters}
+                        />
+                    )}
+                </InsightsCollapsibleNote>
             )}
         </InsightsChartWidget>
     );

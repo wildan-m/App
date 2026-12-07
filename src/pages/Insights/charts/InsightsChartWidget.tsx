@@ -17,9 +17,11 @@ import {useCurrencyListActions} from '@hooks/useCurrencyList';
 import useLayoutSpacing from '@hooks/useLayoutSpacing';
 import {useMemoizedLazyExpensifyIcons} from '@hooks/useLazyAsset';
 import useLocalize from '@hooks/useLocalize';
+import usePrevious from '@hooks/usePrevious';
 import useTheme from '@hooks/useTheme';
 import useThemeStyles from '@hooks/useThemeStyles';
 
+import Accessibility from '@libs/Accessibility';
 import getSearchTimeGroupingDateKey from '@libs/getSearchTimeGroupingDateKey';
 import localFileDownload from '@libs/localFileDownload';
 import Navigation from '@libs/Navigation/Navigation';
@@ -204,6 +206,11 @@ function InsightsChartWidget({
     const groupBy = chart.groupBy ?? getQueryGroupBy(filters);
     const isLoading = state === INSIGHTS_CHART_STATE.LOADING;
     const isSummaryLoading = isHeadline && (isLoading || (state === INSIGHTS_CHART_STATE.READY && shouldWaitForSummary));
+    // A pushed update changes the data while the chart was already showing it: the chart was ready on the previous render and still is.
+    // First load and filter changes pass through the loading state, so they keep today's instant draw.
+    const prevState = usePrevious(state);
+    const isReducedMotionEnabled = Accessibility.useReducedMotion();
+    const shouldAnimateDataChanges = isHeadline && state === INSIGHTS_CHART_STATE.READY && prevState === INSIGHTS_CHART_STATE.READY && !isReducedMotionEnabled;
     useReportChartCaptureLoading(isLoading || isSummaryLoading);
     const view = comparison && chart.view === CONST.SEARCH.VIEW.PIE ? CONST.SEARCH.VIEW.BAR : chart.view;
     const isTimeGrouped = !!CHART_GROUP_BY_CONFIG[groupBy].getDateRange;
@@ -453,6 +460,7 @@ function InsightsChartWidget({
                                 comparison={comparison}
                                 shouldShowRunningTotal={shouldShowRunningTotal}
                                 stages={stackStages}
+                                shouldAnimateDataChanges={shouldAnimateDataChanges}
                                 chartContainerStyle={cardPaddingHorizontal}
                                 dateFilterKey={chart.dateFilterKey}
                                 trackedFrom={trackedFrom}

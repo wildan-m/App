@@ -11161,6 +11161,14 @@ const CONST = {
             COMPLIANCE: 'insightsCompliance',
         },
         NO_CHANGE_PLACEHOLDER: '—',
+        PUSHED_UPDATE_ANIMATION: {
+            /** How long the headline graph takes to tween to its new shape */
+            GRAPH_DURATION: 700,
+            /** How long after the big number the change and breakdown start */
+            SECONDARY_VALUE_DELAY: 80,
+            /** How long the future expenses note takes to grow or shrink the card */
+            NOTE_DURATION: 300,
+        },
         GRAPH: {
             SPEND_OVER_TIME: 'spendOverTime',
             VIOLATIONS_OVER_TIME: 'violationsOverTime',

@@ -115,6 +115,9 @@ type CartesianChartProps = ChartProps & {
 
     /** Steps the x-axis may label points at, ascending. When set, labels stay horizontal and only every Nth point is labeled. */
     labelSteps?: readonly number[];
+
+    /** Tweens the plotted paths to their new shape when the data changes while the chart stays on screen, instead of redrawing in one frame */
+    shouldAnimateDataChanges?: boolean;
 };
 
 type PieSlice = {

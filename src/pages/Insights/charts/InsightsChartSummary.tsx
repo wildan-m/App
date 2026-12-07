@@ -1,7 +1,7 @@
 /** Displays the headline chart's whole-range values and previous-period change. */
+import AnimatedDigits from '@components/AnimatedDigits';
 import Icon from '@components/Icon';
 import SkeletonTextLine from '@components/Skeletons/SkeletonTextLine';
-import Text from '@components/Text';
 
 import {useCurrencyListActions} from '@hooks/useCurrencyList';
 import useLayoutSpacing from '@hooks/useLayoutSpacing';
@@ -115,7 +115,10 @@ function InsightsChartSummary({summary, stages, currency, shouldShowChange}: Ins
     return (
         <View style={[cardPaddingHorizontal, styles.mb3, styles.gap1]}>
             <View style={shouldUseNarrowLayout ? [styles.flexColumn, styles.alignItemsStart, styles.gap1] : [styles.flexRow, styles.flexWrap, styles.alignItemsCenter, styles.gap2]}>
-                <Text variant="h1">{headline}</Text>
+                <AnimatedDigits
+                    value={headline}
+                    variant="h1"
+                />
                 {!!change && (
                     <View
                         style={[styles.flexRow, styles.alignItemsCenter, styles.gap1, styles.flexShrink1]}
@@ -132,23 +135,23 @@ function InsightsChartSummary({summary, stages, currency, shouldShowChange}: Ins
                             width={variables.iconSizeXXSmall}
                             height={variables.iconSizeXXSmall}
                         />
-                        <Text
+                        <AnimatedDigits
+                            value={translate('insightsPage.headline.vsPreviousPeriod', change)}
                             variant="label"
                             color={StyleUtils.getSpendChangeTextColor(isIncrease)}
                             style={styles.flexShrink1}
+                            startDelay={CONST.INSIGHTS.PUSHED_UPDATE_ANIMATION.SECONDARY_VALUE_DELAY}
                             aria-hidden
-                        >
-                            {translate('insightsPage.headline.vsPreviousPeriod', change)}
-                        </Text>
+                        />
                     </View>
                 )}
             </View>
-            <Text
+            <AnimatedDigits
+                value={breakdown.join(` ${CONST.DOT_SEPARATOR} `)}
                 variant="label"
                 style={styles.textSupporting}
-            >
-                {breakdown.join(` ${CONST.DOT_SEPARATOR} `)}
-            </Text>
+                startDelay={CONST.INSIGHTS.PUSHED_UPDATE_ANIMATION.SECONDARY_VALUE_DELAY}
+            />
         </View>
     );
 }

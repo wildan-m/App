@@ -119,6 +119,9 @@ type SearchChartViewProps = {
 
     /** Day the data was counted through, as a yyyy-MM-dd string, which decides where the line ends and which period is in progress. Defaults to the device's today. */
     today?: string;
+
+    /** Tweens the plotted paths to their new shape when the data changes while the chart stays on screen, instead of redrawing in one frame */
+    shouldAnimateDataChanges?: boolean;
 };
 
 /**
@@ -149,6 +152,7 @@ function SearchChartView({
     trackedFrom,
     shouldNameAveragePeriod = false,
     today = format(new Date(), CONST.DATE.FNS_FORMAT_STRING),
+    shouldAnimateDataChanges = false,
 }: SearchChartViewProps) {
     const theme = useTheme();
     const {preferredLocale, translate, dateFnsLocale, numberFormat} = useLocalize();
@@ -273,6 +277,7 @@ function SearchChartView({
                 shouldShowLabels={shouldShowGroupLabels}
                 shouldWrapLabels={shouldUseResponsiveLabels}
                 labelSteps={labelSteps}
+                shouldAnimateDataChanges={shouldAnimateDataChanges}
             />
         ),
         [CONST.SEARCH.VIEW.LINE]:
@@ -289,6 +294,7 @@ function SearchChartView({
                     formatValue={formatValue}
                     countDimension={countDimension}
                     yAxisTickStep={yAxisTickStep}
+                    shouldAnimateDataChanges={shouldAnimateDataChanges}
                 />
             ) : (
                 <LineChart
@@ -305,6 +311,7 @@ function SearchChartView({
                     formatValue={formatValue}
                     countDimension={countDimension}
                     yAxisTickStep={yAxisTickStep}
+                    shouldAnimateDataChanges={shouldAnimateDataChanges}
                 />
             ),
         [CONST.SEARCH.VIEW.PIE]: (

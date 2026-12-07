@@ -37,6 +37,8 @@ import useThemeStyles from '@hooks/useThemeStyles';
 
 import variables from '@styles/variables';
 
+import CONST from '@src/CONST';
+
 import type {TupleToUnion} from 'type-fest';
 import type {CartesianChartRenderArg, ChartBounds, Scale} from 'victory-native';
 
@@ -75,6 +77,7 @@ function LineChartCanvas({
     tooltipFooter,
     labelSteps,
     shouldShowTooltipChange,
+    shouldAnimateDataChanges = false,
     chartWidth,
     fontManager,
 }: LineChartCanvasProps) {
@@ -270,6 +273,7 @@ function LineChartCanvas({
                             points={primaryPoints.slice(run.start, run.end + 1)}
                             baselineY={chartBoundsBottom}
                             color={primarySeriesColor}
+                            shouldAnimateDataChanges={shouldAnimateDataChanges}
                         />
                     ))}
                 {/* Drawn last, the primary line sits on top of the compared one */}
@@ -291,6 +295,7 @@ function LineChartCanvas({
                                     strokeCap="round"
                                     strokeJoin="round"
                                     curveType="linear"
+                                    animate={shouldAnimateDataChanges ? {type: 'timing', duration: CONST.INSIGHTS.PUSHED_UPDATE_ANIMATION.GRAPH_DURATION} : undefined}
                                 >
                                     {run.isDashed && <DashPathEffect intervals={DASH_INTERVALS} />}
                                 </Line>
