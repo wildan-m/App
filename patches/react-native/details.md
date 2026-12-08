@@ -211,10 +211,13 @@
     effective corner radii. On iOS, a custom NSLayoutManager subclass
     (RCTTextLayoutManagerWithBorderRadius) overrides fillBackgroundRectArray to draw per-corner
     rounded rectangles using CGPath, with per-line outer-corner rounding for multiline spans.
+    On Android, ReactTextView clips the current text selection out of the canvas before the
+    span backgrounds are painted, so the native selection highlight is not hidden behind an
+    opaque span background (e.g. a mention pill) while text is selected.
     ```
 
 - Upstream PR/issue: 🛑
-- E/App issue: https://github.com/Expensify/App/issues/78873
+- E/App issue: https://github.com/Expensify/App/issues/78873, https://github.com/Expensify/App/issues/108504
 - PR introducing patch: https://github.com/Expensify/App/pull/84556
 
 ### [react-native+0.88.1+028+fix-recycled-view-stale-frame.patch](react-native+0.88.1+028+fix-recycled-view-stale-frame.patch)

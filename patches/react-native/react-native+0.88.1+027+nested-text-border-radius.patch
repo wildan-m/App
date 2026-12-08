@@ -1,8 +1,18 @@
 diff --git a/node_modules/react-native/ReactAndroid/src/main/java/com/facebook/react/views/text/ReactTextView.java b/node_modules/react-native/ReactAndroid/src/main/java/com/facebook/react/views/text/ReactTextView.java
-index c20f271..a2206c7 100644
+index c20f271..92739f6 100644
 --- a/node_modules/react-native/ReactAndroid/src/main/java/com/facebook/react/views/text/ReactTextView.java
 +++ b/node_modules/react-native/ReactAndroid/src/main/java/com/facebook/react/views/text/ReactTextView.java
-@@ -231,6 +231,12 @@ public class ReactTextView extends AppCompatTextView implements ReactCompoundVie
+@@ -9,7 +9,9 @@ package com.facebook.react.views.text;
+ 
+ import android.content.Context;
+ import android.graphics.Canvas;
++import android.graphics.Path;
+ import android.graphics.Rect;
++import android.graphics.Region;
+ import android.os.Build;
+ import android.text.Layout;
+ import android.text.Spannable;
+@@ -231,6 +233,12 @@ public class ReactTextView extends AppCompatTextView implements ReactCompoundVie
            }
          } else {
            super.onDraw(canvas);
@@ -15,6 +25,46 @@ index c20f271..a2206c7 100644
          }
        } else {
          super.onDraw(canvas);
+@@ -274,6 +282,11 @@ public class ReactTextView extends AppCompatTextView implements ReactCompoundVie
+         getCompoundPaddingLeft(),
+         getExtendedPaddingTop()
+             + (includeVerticalGravityOffset ? getVerticalGravityOffset(layout) : 0));
++    if (beforeText) {
++      // Leave the selected range unpainted so the platform's translucent selection highlight,
++      // drawn by super.onDraw over this canvas, is not hidden behind opaque span backgrounds.
++      clipOutSelection(canvas, layout);
++    }
+     for (CanvasEffectSpan span : drawSpans) {
+       int start = spanned.getSpanStart(span);
+       int end = spanned.getSpanEnd(span);
+@@ -286,6 +299,27 @@ public class ReactTextView extends AppCompatTextView implements ReactCompoundVie
+     canvas.restore();
+   }
+ 
++  private void clipOutSelection(Canvas canvas, Layout layout) {
++    int textLength = layout.getText().length();
++    int selectionStart = Math.max(0, Math.min(getSelectionStart(), getSelectionEnd()));
++    int selectionEnd = Math.min(textLength, Math.max(getSelectionStart(), getSelectionEnd()));
++    if (selectionEnd <= selectionStart) {
++      return;
++    }
++
++    Path selectionPath = new Path();
++    layout.getSelectionPath(selectionStart, selectionEnd, selectionPath);
++    if (selectionPath.isEmpty()) {
++      return;
++    }
++
++    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
++      canvas.clipOutPath(selectionPath);
++    } else {
++      canvas.clipPath(selectionPath, Region.Op.DIFFERENCE);
++    }
++  }
++
+   private int getVerticalGravityOffset(Layout layout) {
+     int availableVerticalSpace = getAvailableVerticalSpace();
+     if (layout.getHeight() >= availableVerticalSpace) {
 diff --git a/node_modules/react-native/ReactAndroid/src/main/java/com/facebook/react/views/text/TextAttributeProps.kt b/node_modules/react-native/ReactAndroid/src/main/java/com/facebook/react/views/text/TextAttributeProps.kt
 index 4ebaa56..d91688e 100644
 --- a/node_modules/react-native/ReactAndroid/src/main/java/com/facebook/react/views/text/TextAttributeProps.kt
