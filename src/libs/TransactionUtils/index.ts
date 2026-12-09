@@ -965,6 +965,25 @@ function hasOnlyPendingCardTransactions(transactions: Array<OnyxEntry<Transactio
 }
 
 /**
+ * Returns the report's pending card transactions that are locked to their statement report. Pending
+ * corporate-liability card expenses cannot be moved off their statement report, so submission has to wait for them
+ * to post (or for an admin to remove stale entries) instead of splitting them onto a new draft report.
+ */
+function getPendingTransactionsLockedToStatementReport(transactions: Array<OnyxEntry<Transaction>>): Transaction[] {
+    return transactions.filter((transaction): transaction is Transaction => !!transaction && isPending(transaction) && isCorporateCardTransaction(transaction));
+}
+
+/**
+ * Whether any of the given transactions carries a broken-card-connection violation, meaning the card feed stopped
+ * syncing and its pending transactions won't post until the connection is fixed.
+ */
+function hasBrokenCardConnectionViolation(transactions: Transaction[], transactionViolations: OnyxCollection<TransactionViolations> | undefined): boolean {
+    return transactions.some((transaction) =>
+        (transactionViolations?.[`${ONYXKEYS.COLLECTION.TRANSACTION_VIOLATIONS}${transaction.transactionID}`] ?? []).some((violation) => isBrokenConnectionViolation(violation)),
+    );
+}
+
+/**
  * Returns the root of a card transaction's authorization chain.
  *
  * A posted/clearing Expensify Card transaction carries `parentTransactionID` pointing at the root pending auth's
@@ -1028,6 +1047,26 @@ function showPendingCardTransactionsBlockModal(
     showConfirmModal({
         title: translate(shouldShowMarkAsDoneCopy ? 'iou.error.unableToMarkAsDone' : 'iou.error.unableToSubmitReport'),
         prompt: translate(shouldShowMarkAsDoneCopy ? 'iou.error.allTransactionsPendingMarkAsDoneDescription' : 'iou.error.allTransactionsPendingDescription'),
+        confirmText: translate('common.buttonConfirm'),
+        shouldShowCancelButton: false,
+    });
+}
+
+/**
+ * Show a confirm modal explaining that pending card expenses locked to their statement report block submission.
+ * The prompt reflects the card connection state: with a healthy connection the expenses only need to post, while a
+ * broken connection must be reconnected and synced first (or a workspace admin can remove stale entries). Pass
+ * shouldShowMarkAsDoneCopy when the triggering button uses the "Mark as done" copy so the modal matches it.
+ */
+function showPendingStatementTransactionsBlockModal(
+    showConfirmModal: (options: {title: string; prompt: string; confirmText: string; shouldShowCancelButton: boolean}) => void | Promise<unknown>,
+    translate: LocaleContextProps['translate'],
+    hasBrokenCardConnection: boolean,
+    shouldShowMarkAsDoneCopy = false,
+) {
+    showConfirmModal({
+        title: translate(shouldShowMarkAsDoneCopy ? 'iou.error.unableToMarkAsDone' : 'iou.error.unableToSubmitReport'),
+        prompt: translate(hasBrokenCardConnection ? 'iou.error.pendingStatementExpensesBrokenConnectionDescription' : 'iou.error.pendingStatementExpensesDescription'),
         confirmText: translate('common.buttonConfirm'),
         shouldShowCancelButton: false,
     });
@@ -1721,8 +1760,11 @@ export {
     isDuplicate,
     isPending,
     hasOnlyPendingCardTransactions,
+    getPendingTransactionsLockedToStatementReport,
+    hasBrokenCardConnectionViolation,
     getSupersededPendingCardTransactionIDs,
     showPendingCardTransactionsBlockModal,
+    showPendingStatementTransactionsBlockModal,
     showHeldExpensesBlockModal,
     isOnHold,
     getWaypoints,

@@ -25,7 +25,14 @@ import {
 } from '@libs/ReportUtils';
 import refreshSearchAfterReportAction from '@libs/SearchRefreshUtils';
 import showConfirmModalAfterMoreMenuDismiss from '@libs/showConfirmModalAfterMoreMenuDismiss';
-import {hasOnlyPendingCardTransactions, showHeldExpensesBlockModal, showPendingCardTransactionsBlockModal} from '@libs/TransactionUtils';
+import {
+    getPendingTransactionsLockedToStatementReport,
+    hasBrokenCardConnectionViolation,
+    hasOnlyPendingCardTransactions,
+    showHeldExpensesBlockModal,
+    showPendingCardTransactionsBlockModal,
+    showPendingStatementTransactionsBlockModal,
+} from '@libs/TransactionUtils';
 
 import {cancelPayment, markReportPaymentReceived} from '@userActions/IOU/PayMoneyRequest';
 import {approveMoneyRequest, reopenReport, retractReport, submitReport, unapproveExpenseReport} from '@userActions/IOU/ReportWorkflow';
@@ -308,6 +315,12 @@ function useLifecycleActions({reportID, startApprovedAnimation, startAnimation, 
 
         if (hasOnlyPendingCardTransactions(transactions)) {
             showPendingCardTransactionsBlockModal(showConfirmModal, translate, shouldShowMarkAsDoneCopy);
+            return;
+        }
+
+        const pendingStatementTransactions = getPendingTransactionsLockedToStatementReport(transactions);
+        if (pendingStatementTransactions.length > 0) {
+            showPendingStatementTransactionsBlockModal(showConfirmModal, translate, hasBrokenCardConnectionViolation(pendingStatementTransactions, violations), shouldShowMarkAsDoneCopy);
             return;
         }
 

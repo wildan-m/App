@@ -2126,6 +2126,9 @@ const translations = {
             unableToMarkAsDone: 'Unable to mark as done',
             allTransactionsPendingDescription: "You can't submit this report because all transactions are pending. They may take a few days to post.",
             allTransactionsPendingMarkAsDoneDescription: "You can't mark this report as done because all transactions are pending. They may take a few days to post.",
+            pendingStatementExpensesDescription: 'This report has pending card expenses that must stay on their statement report. Wait for them to post, then try again.',
+            pendingStatementExpensesBrokenConnectionDescription:
+                "This report has pending card expenses that must stay on their statement report, and the card connection is broken. Reconnect the card and sync to let them post. If the card can't be reconnected, a workspace admin can check the pending entries against the bank statement and delete any stale ones.",
             allExpensesOnHoldDescription: "You can't submit this report because all expenses are on hold. Remove the hold to submit.",
             allExpensesOnHoldMarkAsDoneDescription: "You can't mark this report as done because all expenses are on hold. Remove the hold to continue.",
             reportsNotSubmittedTitle: 'Submit reports',

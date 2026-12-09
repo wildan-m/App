@@ -42,6 +42,7 @@ import {
     shouldShowViolation,
     showHeldExpensesBlockModal,
     showPendingCardTransactionsBlockModal,
+    showPendingStatementTransactionsBlockModal,
 } from '@libs/TransactionUtils';
 import {syncCustomUnitOutOfPolicyViolation} from '@libs/Violations/ViolationsUtils';
 
@@ -262,6 +263,8 @@ function TransactionListItemInner<TItem extends ListItem>({
             onUndelete: () => onUndelete?.(transactionItem),
             openReportSubmitToPopover,
             onPendingCardTransactionsBlock: () => showPendingCardTransactionsBlockModal(showConfirmModal, translate, shouldShowMarkAsDoneCopy),
+            onPendingStatementTransactionsBlock: (hasBrokenCardConnection) =>
+                showPendingStatementTransactionsBlockModal(showConfirmModal, translate, hasBrokenCardConnection, shouldShowMarkAsDoneCopy),
             onAllHeldExpensesBlock: () => showHeldExpensesBlockModal(showConfirmModal, translate, shouldShowMarkAsDoneCopy),
             confirmSubmitReportViolations,
             // Transaction rows cannot approve reports; do not initialize a report approval hook for each row.

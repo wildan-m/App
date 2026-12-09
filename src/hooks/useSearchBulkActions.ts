@@ -138,6 +138,7 @@ import {
     getDeleteConfirmationPrompt,
     getDeleteExpenseTitle,
     getOriginalTransactionWithSplitInfo,
+    getPendingTransactionsLockedToStatementReport,
     getTransactionViolations,
     hasCustomUnitOutOfPolicyViolation,
     hasOnlyPendingCardTransactions,
@@ -2997,7 +2998,11 @@ function useSearchBulkActions({queryJSON}: UseSearchBulkActionsParams) {
 
                 const blockedReportIDs = new Set<string>();
                 for (const [reportID, reportTransactions] of transactionsByReportID) {
-                    if (hasOnlyPendingCardTransactions(reportTransactions) || hasOnlyHeldExpenses(reportTransactions)) {
+                    if (
+                        hasOnlyPendingCardTransactions(reportTransactions) ||
+                        getPendingTransactionsLockedToStatementReport(reportTransactions).length > 0 ||
+                        hasOnlyHeldExpenses(reportTransactions)
+                    ) {
                         blockedReportIDs.add(reportID);
                     }
                 }

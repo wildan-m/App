@@ -1955,6 +1955,10 @@ const translations: TranslationDeepObject<typeof en> = {
             unableToMarkAsDone: 'No se puede marcar como listo',
             allTransactionsPendingDescription: 'No puedes enviar este informe porque todas las transacciones están pendientes. Pueden tardar unos días en procesarse.',
             allTransactionsPendingMarkAsDoneDescription: 'No puedes marcar este informe como listo porque todas las transacciones están pendientes. Pueden tardar unos días en procesarse.',
+            pendingStatementExpensesDescription:
+                'Este informe tiene gastos de tarjeta pendientes que deben permanecer en su informe de extracto. Espera a que se procesen y vuelve a intentarlo.',
+            pendingStatementExpensesBrokenConnectionDescription:
+                'Este informe tiene gastos de tarjeta pendientes que deben permanecer en su informe de extracto y la conexión de la tarjeta está rota. Vuelve a conectar la tarjeta y sincroniza para que se procesen. Si no se puede volver a conectar la tarjeta, un administrador del espacio de trabajo puede comparar las entradas pendientes con el extracto bancario y eliminar las obsoletas.',
             allExpensesOnHoldDescription: 'No puedes enviar este informe porque todos los gastos están retenidos. Elimina la retención para enviarlo.',
             allExpensesOnHoldMarkAsDoneDescription: 'No puedes marcar este informe como listo porque todos los gastos están retenidos. Elimina la retención para continuar.',
             reportsNotSubmittedTitle: 'Enviar informes',

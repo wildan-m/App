@@ -24,7 +24,16 @@ import {
     shouldShowMarkAsDone,
 } from '@libs/ReportUtils';
 import {filterRulesForPolicy} from '@libs/RuleUtils';
-import {getTransactionsByID, getTransactionViolations, hasOnlyPendingCardTransactions, showHeldExpensesBlockModal, showPendingCardTransactionsBlockModal} from '@libs/TransactionUtils';
+import {
+    getPendingTransactionsLockedToStatementReport,
+    getTransactionsByID,
+    getTransactionViolations,
+    hasBrokenCardConnectionViolation,
+    hasOnlyPendingCardTransactions,
+    showHeldExpensesBlockModal,
+    showPendingCardTransactionsBlockModal,
+    showPendingStatementTransactionsBlockModal,
+} from '@libs/TransactionUtils';
 
 import {submitReport} from '@userActions/IOU/ReportWorkflow';
 
@@ -150,6 +159,17 @@ function SubmitActionButtonContent() {
 
         if (hasOnlyPendingCardTransactions(transactions)) {
             showPendingCardTransactionsBlockModal(showConfirmModal, translate, shouldShowMarkAsDoneCopy);
+            return;
+        }
+
+        const pendingStatementTransactions = getPendingTransactionsLockedToStatementReport(transactions);
+        if (pendingStatementTransactions.length > 0) {
+            showPendingStatementTransactionsBlockModal(
+                showConfirmModal,
+                translate,
+                hasBrokenCardConnectionViolation(pendingStatementTransactions, filteredTransactionViolations),
+                shouldShowMarkAsDoneCopy,
+            );
             return;
         }
 

@@ -37,7 +37,13 @@ import {
     shouldBlockSubmitDueToStrictPolicyRules,
     shouldShowMarkAsDone,
 } from '@libs/ReportUtils';
-import {hasOnlyPendingCardTransactions, showPendingCardTransactionsBlockModal} from '@libs/TransactionUtils';
+import {
+    getPendingTransactionsLockedToStatementReport,
+    hasBrokenCardConnectionViolation,
+    hasOnlyPendingCardTransactions,
+    showPendingCardTransactionsBlockModal,
+    showPendingStatementTransactionsBlockModal,
+} from '@libs/TransactionUtils';
 
 import {retractReport, setPreferredReportSubmissionMethod, submitReport} from '@userActions/IOU/ReportWorkflow';
 
@@ -171,6 +177,12 @@ function SubmitPrimaryActionContent({reportID, isDisabled}: SubmitPrimaryActionP
 
         if (hasOnlyPendingCardTransactions(transactions)) {
             showPendingCardTransactionsBlockModal(showConfirmModal, translate, shouldShowMarkAsDoneCopy);
+            return;
+        }
+
+        const pendingStatementTransactions = getPendingTransactionsLockedToStatementReport(transactions);
+        if (pendingStatementTransactions.length > 0) {
+            showPendingStatementTransactionsBlockModal(showConfirmModal, translate, hasBrokenCardConnectionViolation(pendingStatementTransactions, violations), shouldShowMarkAsDoneCopy);
             return;
         }
 

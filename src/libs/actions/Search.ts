@@ -96,7 +96,7 @@ import {
 } from '@libs/SearchQueryUtils';
 import {shouldRestrictUserBillableActions} from '@libs/SubscriptionUtils';
 import {cancelSpan, endSpan, startSpan} from '@libs/telemetry/activeSpans';
-import {hasOnlyPendingCardTransactions} from '@libs/TransactionUtils';
+import {getPendingTransactionsLockedToStatementReport, hasBrokenCardConnectionViolation, hasOnlyPendingCardTransactions} from '@libs/TransactionUtils';
 import type {AvatarSource} from '@libs/UserAvatarUtils';
 
 import CONST from '@src/CONST';
@@ -306,6 +306,7 @@ type HandleActionButtonPressParams = {
     amountOwed: OnyxEntry<number>;
     onUndelete?: () => void | Promise<void>;
     onPendingCardTransactionsBlock?: () => void;
+    onPendingStatementTransactionsBlock?: (hasBrokenCardConnection: boolean) => void;
     onAllHeldExpensesBlock?: () => void;
     /** Confirms any unacknowledged report violations before proceeding with the SUBMIT action. */
     confirmSubmitReportViolations: (onProceed: ConfirmSubmitReportViolationsOnProceed) => void | Promise<void>;
@@ -357,6 +358,7 @@ function handleActionButtonPress({
     personalPolicyID,
     ownerBillingGracePeriodEnd,
     onPendingCardTransactionsBlock,
+    onPendingStatementTransactionsBlock,
     amountOwed,
     onUndelete,
     onAllHeldExpensesBlock,
@@ -485,6 +487,11 @@ function handleActionButtonPress({
             }
             if (hasOnlyPendingCardTransactions(allReportTransactions)) {
                 onPendingCardTransactionsBlock?.();
+                return;
+            }
+            const pendingStatementTransactions = getPendingTransactionsLockedToStatementReport(allReportTransactions);
+            if (pendingStatementTransactions.length > 0) {
+                onPendingStatementTransactionsBlock?.(hasBrokenCardConnectionViolation(pendingStatementTransactions, allViolations));
                 return;
             }
             if (hasOnlyHeldExpenses(allReportTransactions)) {
