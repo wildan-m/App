@@ -7,6 +7,7 @@ import MenuItemField from '@components/MenuItem/presets/MenuItemField';
 import ScreenWrapper from '@components/ScreenWrapper';
 import TextPicker from '@components/TextPicker';
 
+import useDiscardChangesConfirmation from '@hooks/useDiscardChangesConfirmation';
 import useLocalize from '@hooks/useLocalize';
 import useOnyx from '@hooks/useOnyx';
 import useReviewWorkspaceSettingsTaskCompletion from '@hooks/useReviewWorkspaceSettingsTaskCompletion';
@@ -68,7 +69,17 @@ function CreateFieldsPage({policy, policyID, isInvoiceField, listValuesRoute, ge
 
     const availableListValuesLength = (formDraft?.[INPUT_IDS.DISABLED_LIST_VALUES] ?? []).filter((disabledListValue) => !disabledListValue).length;
 
+    const hasUnsavedDraft = !!formDraft?.[INPUT_IDS.NAME] || !!formDraft?.[INPUT_IDS.TYPE] || !!formDraft?.[INPUT_IDS.INITIAL_VALUE] || (formDraft?.[INPUT_IDS.LIST_VALUES]?.length ?? 0) > 0;
+
+    // The field only exists once it's saved here, so ask before closing the RHP from this page or any of its steps (such as List values)
+    const {suppressDiscardPrompt} = useDiscardChangesConfirmation({
+        getHasUnsavedChanges: () => hasUnsavedDraft,
+        onConfirm: setInitialCreateReportFieldsForm,
+        shouldPromptWhenUnfocused: true,
+    });
+
     const submitForm = (values: FormOnyxValues<typeof ONYXKEYS.FORMS.WORKSPACE_REPORT_FIELDS_FORM>) => {
+        suppressDiscardPrompt();
         const shouldClearListInitialValue = values[INPUT_IDS.TYPE] === CONST.REPORT_FIELD_TYPES.LIST && availableListValuesLength === 0;
         createReportField({
             policy,
