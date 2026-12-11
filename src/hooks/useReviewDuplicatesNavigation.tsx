@@ -7,7 +7,7 @@ import type {Route} from '@src/ROUTES';
 
 import {useEffect, useState} from 'react';
 
-type StepName = 'description' | 'merchant' | 'category' | 'billable' | 'tag' | 'taxCode' | 'reimbursable' | 'confirmation';
+type StepName = 'receipt' | 'description' | 'merchant' | 'category' | 'billable' | 'tag' | 'taxCode' | 'reimbursable' | 'confirmation';
 
 function useReviewDuplicatesNavigation(stepNames: string[], currentScreenName: StepName, threadReportID: string, backTo?: string) {
     const [nextScreen, setNextScreen] = useState<StepName>();
@@ -30,6 +30,9 @@ function useReviewDuplicatesNavigation(stepNames: string[], currentScreenName: S
 
     const goBack = () => {
         switch (prevScreen) {
+            case 'receipt':
+                Navigation.goBack(createDynamicRoute(DYNAMIC_ROUTES.TRANSACTION_DUPLICATE_REVIEW_RECEIPT.getRoute(threadReportID)));
+                break;
             case 'merchant':
                 Navigation.goBack(createDynamicRoute(DYNAMIC_ROUTES.TRANSACTION_DUPLICATE_REVIEW_MERCHANT.getRoute(threadReportID)));
                 break;
@@ -63,6 +66,9 @@ function useReviewDuplicatesNavigation(stepNames: string[], currentScreenName: S
 
     const navigateToNextScreen = () => {
         switch (nextScreen) {
+            case 'receipt':
+                Navigation.navigate(createDynamicRoute(DYNAMIC_ROUTES.TRANSACTION_DUPLICATE_REVIEW_RECEIPT.getRoute(threadReportID)));
+                break;
             case 'merchant':
                 Navigation.navigate(createDynamicRoute(DYNAMIC_ROUTES.TRANSACTION_DUPLICATE_REVIEW_MERCHANT.getRoute(threadReportID)));
                 break;

@@ -1,4 +1,4 @@
-import type {Comment} from './Transaction';
+import type {Comment, Receipt} from './Transaction';
 
 /**
  * Model of review duplicates request
@@ -39,6 +39,12 @@ type ReviewDuplicates = {
 
     /** Whether the transaction is billable */
     billable: boolean;
+
+    /** ID of the transaction whose receipt the user wants to keep */
+    receiptTransactionID?: string;
+
+    /** Receipt which user want to keep */
+    receipt?: Receipt;
 };
 
 export default ReviewDuplicates;

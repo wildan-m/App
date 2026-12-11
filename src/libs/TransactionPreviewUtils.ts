@@ -80,6 +80,9 @@ const getReviewNavigationRoute = (
         true,
     );
 
+    if (comparisonResult.change.receipt) {
+        return createDynamicRoute(DYNAMIC_ROUTES.TRANSACTION_DUPLICATE_REVIEW_RECEIPT.getRoute(threadReportID), backTo);
+    }
     if (comparisonResult.change.merchant) {
         return createDynamicRoute(DYNAMIC_ROUTES.TRANSACTION_DUPLICATE_REVIEW_MERCHANT.getRoute(threadReportID), backTo);
     }

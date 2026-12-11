@@ -430,6 +430,7 @@ const SCREENS = {
         DYNAMIC_TAX_CODE: 'Dynamic_Transaction_Duplicate_Tax_Code',
         DYNAMIC_BILLABLE: 'Dynamic_Transaction_Duplicate_Billable',
         DYNAMIC_REIMBURSABLE: 'Dynamic_Transaction_Duplicate_Reimbursable',
+        DYNAMIC_RECEIPT: 'Dynamic_Transaction_Duplicate_Receipt',
         DYNAMIC_CONFIRMATION: 'Dynamic_Transaction_Duplicate_Confirmation',
     },
 

@@ -22,11 +22,14 @@ import {View} from 'react-native';
 
 type TransactionMergeReceiptsProps = {
     transactions: Transaction[];
-    selectedReceiptID: number | undefined;
-    onSelect: (receipt: Receipt | undefined) => void;
+    selectedReceiptID?: number;
+
+    /** Selects by transaction instead of receipt, for receipts without an ID such as an eReceipt */
+    selectedTransactionID?: string;
+    onSelect: (receipt: Receipt | undefined, transaction: Transaction) => void;
 };
 
-function TransactionMergeReceipts({transactions, selectedReceiptID, onSelect}: TransactionMergeReceiptsProps) {
+function TransactionMergeReceipts({transactions, selectedReceiptID, selectedTransactionID, onSelect}: TransactionMergeReceiptsProps) {
     const styles = useThemeStyles();
     const {translate} = useLocalize();
     const expensifyIcons = useMemoizedLazyExpensifyIcons(['Zoom']);
@@ -35,14 +38,14 @@ function TransactionMergeReceipts({transactions, selectedReceiptID, onSelect}: T
         <View style={[styles.flexRow, styles.flexWrap, styles.justifyContentBetween]}>
             {transactions.map((transaction, index) => {
                 const receiptURIs = getThumbnailAndImageURIs(transaction);
-                const isSelected = selectedReceiptID === transaction.receipt?.receiptID;
+                const isSelected = selectedTransactionID ? selectedTransactionID === transaction.transactionID : selectedReceiptID === transaction.receipt?.receiptID;
                 return (
                     <View
                         key={transaction.transactionID}
                         style={[styles.flexColumn, styles.alignItemsCenter, styles.w100, styles.mb2]}
                     >
                         <PressableWithFeedback
-                            onPress={() => onSelect(transaction.receipt)}
+                            onPress={() => onSelect(transaction.receipt, transaction)}
                             wrapperStyle={styles.w100}
                             hoverStyle={styles.hoveredComponentBG}
                             style={[styles.alignItemsCenter, styles.justifyContentCenter, styles.mergeTransactionReceiptThumbnail]}
@@ -56,7 +59,7 @@ function TransactionMergeReceipts({transactions, selectedReceiptID, onSelect}: T
                                 </Text>
                                 <RadioButton
                                     isChecked={isSelected}
-                                    onPress={() => onSelect(transaction.receipt)}
+                                    onPress={() => onSelect(transaction.receipt, transaction)}
                                     accessibilityLabel={`${translate('transactionMerge.receiptPage.pageTitle')} ${transaction.transactionID}`}
                                 />
                             </View>

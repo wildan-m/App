@@ -22,7 +22,17 @@ import {SafeString} from 'expensify-common';
 import {deepEqual} from 'fast-equals';
 import Onyx from 'react-native-onyx';
 
-import {getAmount, getCurrency, getDescription, getFormattedCreated, getMerchant, isCardTransactionReimbursableEditable, isExpensifyCardTransaction, isFromCreditCardImport} from './fields';
+import {
+    getAmount,
+    getCurrency,
+    getDescription,
+    getFormattedCreated,
+    getMerchant,
+    isCardTransactionReimbursableEditable,
+    isDistanceRequest,
+    isExpensifyCardTransaction,
+    isFromCreditCardImport,
+} from './fields';
 
 type FieldsToCompare = Record<string, Array<keyof Transaction>>;
 type FieldsToChange = {
@@ -33,6 +43,7 @@ type FieldsToChange = {
     taxCode?: Array<string | undefined>;
     billable?: Array<boolean | undefined>;
     reimbursable?: Array<boolean | undefined>;
+    receipt?: string[];
 };
 
 /**
@@ -448,11 +459,45 @@ function compareDuplicateTransactionFields(
         }
     }
 
+    const receiptTransactionIDs = getReceiptTransactionIDs(transactions, selectedTransactionID ?? reviewingTransactionID);
+    if (receiptTransactionIDs.length > 1) {
+        change.receipt = receiptTransactionIDs;
+    }
+
     return {keep, change};
 }
 
+/**
+ * Returns the IDs of the duplicates whose receipt can be kept, one per distinct receipt. Uploaded receipts can move to the kept
+ * expense, but an eReceipt is built from the card data, so only the kept expense's own eReceipt is offered.
+ */
+function getReceiptTransactionIDs(transactions: Array<OnyxEntry<Transaction>>, keptTransactionID: string | undefined): string[] {
+    const receiptIDs = new Set<number>();
+    const transactionIDs: string[] = [];
+    for (const transaction of transactions) {
+        // A distance expense's receipt is its route map, which belongs to that expense
+        if (!transaction?.transactionID || isDistanceRequest(transaction)) {
+            continue;
+        }
+        const receiptID = transaction.receipt?.receiptID;
+        if (receiptID) {
+            if (!receiptIDs.has(receiptID)) {
+                receiptIDs.add(receiptID);
+                transactionIDs.push(transaction.transactionID);
+            }
+            continue;
+        }
+        if (transaction.hasEReceipt && transaction.transactionID === keptTransactionID) {
+            transactionIDs.push(transaction.transactionID);
+        }
+    }
+    return transactionIDs;
+}
+
 function buildNewTransactionAfterReviewingDuplicates(reviewDuplicateTransaction: OnyxEntry<ReviewDuplicates>, duplicatedTransaction: OnyxEntry<Transaction>): Partial<Transaction> {
-    const {duplicates, taxAmount, ...restReviewDuplicateTransaction} = reviewDuplicateTransaction ?? {};
+    const {duplicates, taxAmount, receipt, receiptTransactionID, ...restReviewDuplicateTransaction} = reviewDuplicateTransaction ?? {};
+    // Only a receipt picked from another duplicate replaces the kept expense's own receipt
+    const shouldUseSelectedReceipt = !!receipt && !!receiptTransactionID && receiptTransactionID !== duplicatedTransaction?.transactionID;
     const hasUpdatedTaxCode = reviewDuplicateTransaction?.taxCode !== undefined && reviewDuplicateTransaction?.taxCode !== duplicatedTransaction?.taxCode;
 
     return {
@@ -461,6 +506,7 @@ function buildNewTransactionAfterReviewingDuplicates(reviewDuplicateTransaction:
         modifiedMerchant: reviewDuplicateTransaction?.merchant,
         merchant: reviewDuplicateTransaction?.merchant,
         comment: {...reviewDuplicateTransaction?.comment, comment: reviewDuplicateTransaction?.description},
+        ...(shouldUseSelectedReceipt && {receipt}),
         // If the taxCode changes, apply the reviewed tax amount and clear stale taxName/taxValue so MoneyRequestView derives them fresh from the policy.
         ...(hasUpdatedTaxCode && {taxAmount, taxName: undefined, taxValue: undefined}),
     };
