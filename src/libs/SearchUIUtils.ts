@@ -274,6 +274,7 @@ import {
     getExchangeRate,
     getExpenseTypeTranslationKey,
     getMCCForDisplay,
+    getTransactionDistanceInMeters,
     getOriginalAmountForDisplay,
     getReceiptTypeTranslationKey,
     getReimbursable,
@@ -4759,6 +4760,10 @@ function getSortedTransactionData(
         });
     }
 
+    if (sortBy === CONST.SEARCH.TABLE_COLUMNS.DISTANCE) {
+        return data.sort((a, b) => compareValues(getTransactionDistanceInMeters(a), getTransactionDistanceInMeters(b), sortOrder, sortBy, localeCompare));
+    }
+
     if (sortBy === CONST.SEARCH.TABLE_COLUMNS.MCC) {
         return data.sort((a, b) => {
             const aValue = getMCCForDisplay(a.mcc);
@@ -5291,6 +5296,8 @@ function getSearchColumnTranslationKey(column: SearchSortBy, type?: SearchDataTy
             return 'search.filters.held';
         case CONST.SEARCH.TABLE_COLUMNS.DECLINED:
             return 'search.filters.rejected';
+        case CONST.SEARCH.TABLE_COLUMNS.DISTANCE:
+            return 'common.distance';
         case CONST.SEARCH.TABLE_COLUMNS.MCC:
             return 'common.mcc';
         case CONST.SEARCH.TABLE_COLUMNS.TAX_CODE:

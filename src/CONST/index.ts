@@ -9150,6 +9150,11 @@ const CONST = {
                     search: true,
                     reportView: true,
                 },
+                DISTANCE: {
+                    column: this.TABLE_COLUMNS.DISTANCE,
+                    search: true,
+                    reportView: true,
+                },
                 FROM: {
                     column: this.TABLE_COLUMNS.FROM,
                     search: true,
@@ -9620,6 +9625,7 @@ const CONST = {
             TOTAL_AMOUNT: 'amount',
             ATTENDEES: 'attendees',
             TOTAL_PER_ATTENDEE: 'totalPerAttendee',
+            DISTANCE: 'distance',
             TOTAL: 'total',
             TYPE: 'type',
             ACTION: 'action',

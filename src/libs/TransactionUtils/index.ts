@@ -798,6 +798,25 @@ function getMCCForDisplay(mcc: number | string | null | undefined): string {
     return String(mcc);
 }
 
+/** Returns the distance of a distance expense in meters, or 0 for any other expense. */
+function getTransactionDistanceInMeters(transaction: OnyxEntry<Transaction>): number {
+    const unit = transaction?.comment?.customUnit?.distanceUnit;
+    if (!isDistanceRequest(transaction) || !unit) {
+        return 0;
+    }
+    return getDistanceInMeters(transaction, unit);
+}
+
+/** Returns the distance of a distance expense with its short unit (e.g. "12.34 mi"), or an empty string for any other expense. */
+function getDistanceForTableDisplay(transaction: OnyxEntry<Transaction>, translate: LocaleContextProps['translate']): string {
+    const unit = transaction?.comment?.customUnit?.distanceUnit;
+    const distanceInMeters = getTransactionDistanceInMeters(transaction);
+    if (!unit || !distanceInMeters) {
+        return '';
+    }
+    return DistanceRequestUtils.getDistanceForDisplay(true, distanceInMeters, unit, translate, true);
+}
+
 function hasDisplayableMCC(mcc: number | string | null | undefined): boolean {
     return getMCCForDisplay(mcc) !== '';
 }
@@ -1780,6 +1799,8 @@ export {
     getTotalForDisplay,
     getOriginalCurrencyForDisplay,
     getMCCForDisplay,
+    getTransactionDistanceInMeters,
+    getDistanceForTableDisplay,
     hasDisplayableMCC,
     getAmountWithDisplaySign,
     getConvertedAmount,

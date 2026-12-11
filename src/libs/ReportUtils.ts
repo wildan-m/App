@@ -284,6 +284,7 @@ import {
     getFormattedCreated,
     getFormattedPostedDate,
     getMCCForDisplay,
+    getTransactionDistanceInMeters,
     getMCCGroup,
     getMerchant,
     getMerchantOrDescription,
@@ -16507,6 +16508,7 @@ const sortableColumnNames = [
     CONST.SEARCH.TABLE_COLUMNS.EXCHANGE_RATE,
     CONST.SEARCH.TABLE_COLUMNS.ORIGINAL_AMOUNT,
     CONST.SEARCH.TABLE_COLUMNS.MCC,
+    CONST.SEARCH.TABLE_COLUMNS.DISTANCE,
     CONST.SEARCH.TABLE_COLUMNS.TAX_CODE,
     CONST.SEARCH.TABLE_COLUMNS.TAX_AMOUNT,
     CONST.SEARCH.TABLE_COLUMNS.TAX_RATE,
@@ -16593,6 +16595,8 @@ function getTransactionSortValue(
             return getOriginalAmountForDisplay(transaction, isExpenseOrBillReport(report));
         case CONST.SEARCH.TABLE_COLUMNS.MCC:
             return getMCCForDisplay(transaction.mcc);
+        case CONST.SEARCH.TABLE_COLUMNS.DISTANCE:
+            return getTransactionDistanceInMeters(transaction);
         case CONST.SEARCH.TABLE_COLUMNS.TAX_CODE:
             return transaction.taxCode ?? '';
         case CONST.SEARCH.TABLE_COLUMNS.TAX_AMOUNT:

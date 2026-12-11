@@ -1755,6 +1755,10 @@ function getReportTableColumnLayout(styles: ThemeStyles, columnName: string, opt
         case CONST.SEARCH.TABLE_COLUMNS.TAX_CODE:
             columnWidth = {...getWidthStyle(variables.w92)};
             break;
+        case CONST.SEARCH.TABLE_COLUMNS.DISTANCE:
+            columnWidth = {...getWidthStyle(variables.w96)};
+            alignment = CONST.SEARCH.TABLE_COLUMN_ALIGNMENT.END;
+            break;
         case CONST.SEARCH.TABLE_COLUMNS.CATEGORY_GL_CODE:
         case CONST.SEARCH.TABLE_COLUMNS.TAG_GL_CODE:
             columnWidth = {...getWidthStyle(variables.w130), ...styles.flex1};

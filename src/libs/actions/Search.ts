@@ -172,7 +172,12 @@ type TransactionPreviewData = {
 };
 
 function shouldUseBackendDateSortFallback(sortBy: SearchQueryJSON['sortBy']): boolean {
-    return sortBy === CONST.SEARCH.TABLE_COLUMNS.SUBMITTER_USER_ID || sortBy === CONST.SEARCH.TABLE_COLUMNS.SUBMITTER_PAYROLL_ID || sortBy === CONST.SEARCH.TABLE_COLUMNS.ORDER_DEAL_NUMBERS;
+    return (
+        sortBy === CONST.SEARCH.TABLE_COLUMNS.SUBMITTER_USER_ID ||
+        sortBy === CONST.SEARCH.TABLE_COLUMNS.SUBMITTER_PAYROLL_ID ||
+        sortBy === CONST.SEARCH.TABLE_COLUMNS.ORDER_DEAL_NUMBERS ||
+        sortBy === CONST.SEARCH.TABLE_COLUMNS.DISTANCE
+    );
 }
 
 function getChatReportForSearchPay(chatReport: OnyxEntry<Report>, snapshotReport: Report, searchData?: SearchResultDataType): OnyxEntry<Report> {

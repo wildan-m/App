@@ -1,4 +1,4 @@
-// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+// Jest Snapshot v1, https://goo.gl/fbAQLP
 
 exports[`Column availability single source of truth the derived picker lists match their snapshots: REPORT_DETAILS_CUSTOM_COLUMNS 1`] = `
 [
@@ -8,6 +8,7 @@ exports[`Column availability single source of truth the derived picker lists mat
   "merchant",
   "vendor",
   "description",
+  "distance",
   "card",
   "category",
   "categoryGLCode",
@@ -46,6 +47,7 @@ exports[`Column availability single source of truth the derived picker lists mat
   "merchant",
   "vendor",
   "description",
+  "distance",
   "from",
   "to",
   "policyname",

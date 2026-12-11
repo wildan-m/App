@@ -89,6 +89,11 @@ const getExpenseHeaders = (icons: SearchHeaderIcons, groupBy?: SearchGroupBy): S
         canEdit: true,
     },
     {
+        columnName: CONST.SEARCH.TABLE_COLUMNS.DISTANCE,
+        translationKey: 'common.distance',
+        isColumnSortable: true,
+    },
+    {
         columnName: CONST.SEARCH.TABLE_COLUMNS.FROM,
         translationKey: 'common.from',
         isColumnSortable: true,

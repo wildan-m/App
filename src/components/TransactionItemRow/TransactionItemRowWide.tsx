@@ -35,6 +35,7 @@ import {COPYABLE_TEXT_DATA_SET} from '@libs/SelectionScraper';
 import {getShiftKeyFromEvent} from '@libs/shiftRangeSelection';
 import {
     getCurrency,
+    getDistanceForTableDisplay,
     getMCCForDisplay,
     getOriginalAmountForDisplay,
     getOriginalCurrencyForDisplay,
@@ -672,6 +673,15 @@ function TransactionItemRowWide({
                         style={[columnStyle]}
                     >
                         <TextCell text={getTaxCodeForDisplay(transactionItem, policy)} />
+                    </View>
+                );
+            case CONST.SEARCH.TABLE_COLUMNS.DISTANCE:
+                return (
+                    <View
+                        key={column}
+                        style={[columnStyle]}
+                    >
+                        <TextCell text={getDistanceForTableDisplay(transactionItem, translate)} />
                     </View>
                 );
             case CONST.SEARCH.TABLE_COLUMNS.MCC:
