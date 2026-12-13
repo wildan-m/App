@@ -7,6 +7,8 @@ const useClickZoomPan: UseClickZoomPan = () => ({
     onContainerPressIn: () => {},
     onContainerPress: () => {},
     resetZoom: () => {},
+    zoomLevel: 1,
+    setZoomLevel: () => {},
 });
 
 export default useClickZoomPan;

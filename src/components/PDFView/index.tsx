@@ -2,6 +2,7 @@ import {useAttachmentCarouselPagerActions, useAttachmentCarouselPagerState} from
 import LoadingIndicator from '@components/LoadingIndicator';
 import MultiGestureCanvas from '@components/MultiGestureCanvas';
 import PressableWithoutFeedback from '@components/Pressable/PressableWithoutFeedback';
+import ZoomControls from '@components/ZoomControls';
 
 import useLocalize from '@hooks/useLocalize';
 import useOnyx from '@hooks/useOnyx';
@@ -42,6 +43,12 @@ const LOADING_THUMBNAIL_WIDTH = 250;
 const PDF_MIN_SCALE = 1;
 const PDF_SCROLL_DISABLED_SCALE = 2;
 const PDF_ZOOM_RANGE = {max: 5};
+
+// Each press of the +/- zoom controls multiplies or divides the zoom level by this step
+const PDF_ZOOM_LEVEL_STEP = 1.5;
+
+// The +/- controls can zoom a page in up to this multiple of its fitted width
+const PDF_MAX_ZOOM_LEVEL = 4;
 
 type MobilePDFGestureCanvasProps = {
     children: (shouldDisablePDFScroll: boolean) => ReactNode;
@@ -167,6 +174,13 @@ function PDFView({onToggleKeyboard, fileName, onPress, isFocused, onScaleChanged
     const shouldUsePDFGestureZoom = isMobile() && !!isUsedInAttachmentModal && !isUsedAsChatAttachment;
     const containerRef = useRef<ComponentRef<typeof View>>(null);
 
+    const [zoomLevel, setZoomLevel] = useState(1);
+    const shouldShowZoomControls = !!isUsedInAttachmentModal && !isUsedAsChatAttachment && !isMobile();
+
+    const zoomIn = () => setZoomLevel((currentZoomLevel) => Math.min(currentZoomLevel * PDF_ZOOM_LEVEL_STEP, PDF_MAX_ZOOM_LEVEL));
+
+    const zoomOut = () => setZoomLevel((currentZoomLevel) => Math.max(currentZoomLevel / PDF_ZOOM_LEVEL_STEP, 1));
+
     /**
      * On small screens notify parent that the keyboard has opened or closed.
      *
@@ -252,6 +266,7 @@ function PDFView({onToggleKeyboard, fileName, onPress, isFocused, onScaleChanged
                     contentContainerStyle={contentContainerStyle}
                     file={sourceURL}
                     pageMaxWidth={variables.pdfPageMaxWidth}
+                    zoom={shouldShowZoomControls ? zoomLevel : undefined}
                     isSmallScreen={shouldUseNarrowLayout}
                     maxCanvasWidth={maxCanvasWidth}
                     maxCanvasHeight={maxCanvasHeight}
@@ -295,6 +310,14 @@ function PDFView({onToggleKeyboard, fileName, onPress, isFocused, onScaleChanged
                 tabIndex={0}
             >
                 {shouldUsePDFGestureZoom ? mobilePDFGestureCanvas : pdfPreviewer}
+                {shouldShowZoomControls && (
+                    <ZoomControls
+                        onZoomIn={zoomIn}
+                        onZoomOut={zoomOut}
+                        isZoomInDisabled={zoomLevel >= PDF_MAX_ZOOM_LEVEL}
+                        isZoomOutDisabled={zoomLevel <= 1}
+                    />
+                )}
             </View>
         );
     };

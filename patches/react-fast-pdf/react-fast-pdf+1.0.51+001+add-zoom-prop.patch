@@ -1,0 +1,48 @@
+diff --git a/node_modules/react-fast-pdf/dist/PDFPreviewer.d.ts b/node_modules/react-fast-pdf/dist/PDFPreviewer.d.ts
+index ca7449d..9bf1f63 100644
+--- a/node_modules/react-fast-pdf/dist/PDFPreviewer.d.ts
++++ b/node_modules/react-fast-pdf/dist/PDFPreviewer.d.ts
+@@ -21,8 +21,9 @@ type Props = {
+     contentContainerStyle?: CSSProperties;
+     rotation?: RotationDegrees;
+     options?: DocumentProps['options'];
++    zoom?: number;
+ };
+-declare function PDFPreviewer({ file, pageMaxWidth, isSmallScreen, maxCanvasWidth, maxCanvasHeight, maxCanvasArea, LoadingComponent, ErrorComponent, renderPasswordForm, containerStyle, contentContainerStyle, shouldShowErrorComponent, onLoadError, rotation, options, }: Props): JSX.Element;
++declare function PDFPreviewer({ file, pageMaxWidth, isSmallScreen, maxCanvasWidth, maxCanvasHeight, maxCanvasArea, LoadingComponent, ErrorComponent, renderPasswordForm, containerStyle, contentContainerStyle, shouldShowErrorComponent, onLoadError, rotation, options, zoom, }: Props): JSX.Element;
+ declare namespace PDFPreviewer {
+     var displayName: string;
+ }
+diff --git a/node_modules/react-fast-pdf/dist/PDFPreviewer.js b/node_modules/react-fast-pdf/dist/PDFPreviewer.js
+index d927d7a..bb73717 100644
+--- a/node_modules/react-fast-pdf/dist/PDFPreviewer.js
++++ b/node_modules/react-fast-pdf/dist/PDFPreviewer.js
+@@ -11,7 +11,7 @@ import { PAGE_BORDER, LARGE_SCREEN_SIDE_SPACING, DEFAULT_DOCUMENT_OPTIONS, DEFAU
+ import { setListAttributes } from './helpers.js';
+ const DefaultLoadingComponent = React.createElement("p", null, "Loading...");
+ const DefaultErrorComponent = React.createElement("p", null, "Failed to load the PDF file :(");
+-function PDFPreviewer({ file, pageMaxWidth, isSmallScreen, maxCanvasWidth, maxCanvasHeight, maxCanvasArea, LoadingComponent = DefaultLoadingComponent, ErrorComponent = DefaultErrorComponent, renderPasswordForm, containerStyle, contentContainerStyle, shouldShowErrorComponent = true, onLoadError, rotation = 0, options = DEFAULT_DOCUMENT_OPTIONS, }) {
++function PDFPreviewer({ file, pageMaxWidth, isSmallScreen, maxCanvasWidth, maxCanvasHeight, maxCanvasArea, LoadingComponent = DefaultLoadingComponent, ErrorComponent = DefaultErrorComponent, renderPasswordForm, containerStyle, contentContainerStyle, shouldShowErrorComponent = true, onLoadError, rotation = 0, options = DEFAULT_DOCUMENT_OPTIONS, zoom = 1, }) {
+     const [pageViewports, setPageViewports] = useState([]);
+     const [numPages, setNumPages] = useState(0);
+     const [containerWidth, setContainerWidth] = useState(0);
+@@ -50,8 +50,8 @@ function PDFPreviewer({ file, pageMaxWidth, isSmallScreen, maxCanvasWidth, maxCa
+     const calculatePageWidth = useCallback(() => {
+         const pageWidthOnLargeScreen = Math.min(containerWidth - LARGE_SCREEN_SIDE_SPACING * 2, pageMaxWidth);
+         const pageWidth = isSmallScreen ? containerWidth : pageWidthOnLargeScreen;
+-        return pageWidth + PAGE_BORDER * 2;
+-    }, [containerWidth, pageMaxWidth, isSmallScreen]);
++        return pageWidth * zoom + PAGE_BORDER * 2;
++    }, [containerWidth, pageMaxWidth, isSmallScreen, zoom]);
+     /**
+      * Calculates a proper page height. The method should be called only when there are page viewports.
+      * It is based on a ratio between the specific page viewport width and provided page width.
+@@ -141,7 +141,7 @@ function PDFPreviewer({ file, pageMaxWidth, isSmallScreen, maxCanvasWidth, maxCa
+         if (containerWidth > 0 && containerHeight > 0) {
+             (_a = listRef.current) === null || _a === void 0 ? void 0 : _a.resetAfterIndex(0);
+         }
+-    }, [containerWidth, containerHeight, rotation]);
++    }, [containerWidth, containerHeight, rotation, zoom]);
+     /**
+      * Scroll back to the top whenever rotation changes so the list offset
+      * is consistent regardless of how page dimensions change.

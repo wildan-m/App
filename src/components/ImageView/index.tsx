@@ -7,6 +7,7 @@ import ImageLoadTimeoutNotice from '@components/ImageLoadTimeoutNotice';
 import Lightbox from '@components/Lightbox';
 import LoadingIndicator from '@components/LoadingIndicator';
 import PressableWithoutFeedback from '@components/Pressable/PressableWithoutFeedback';
+import ZoomControls from '@components/ZoomControls';
 
 import useClickZoomPan from '@hooks/useClickZoomPan';
 import useImageLoadStall from '@hooks/useImageLoadStall';
@@ -39,6 +40,12 @@ function calculateZoomScale(containerSize: Dimensions, imageSize: Dimensions) {
 
 const LOADING_CONTEXT = {context: 'ImageView'};
 
+// Each press of the +/- zoom controls multiplies or divides the zoom level by this step
+const ZOOM_LEVEL_STEP = 1.5;
+
+// The +/- controls can zoom in up to this multiple of the click-to-zoom magnification
+const MAX_ZOOM_LEVEL_MULTIPLIER = 4;
+
 function ImageView({isAuthTokenRequired = false, url, fileName, onError}: ImageViewProps) {
     const styles = useThemeStyles();
     const StyleUtils = useStyleUtils();
@@ -64,11 +71,26 @@ function ImageView({isAuthTokenRequired = false, url, fileName, onError}: ImageV
 
     // The image is displayed at `zoomScale` of its natural size, so a displayed point maps into
     // the zoomed (natural-size) render by the inverse of that scale.
-    const {isZoomed, isDragging, onContainerPressIn, onContainerPress, resetZoom} = useClickZoomPan({
+    const {isZoomed, isDragging, onContainerPressIn, onContainerPress, resetZoom, zoomLevel, setZoomLevel} = useClickZoomPan({
         scrollableRef,
         containerSize,
         zoomFactor: zoomScale > 0 ? 1 / zoomScale : 0,
     });
+
+    // The zoom level click-to-zoom lands on; the +/- controls can go further, up to a multiple of it
+    const clickZoomLevel = zoomScale > 0 ? Math.max(zoomScale, 1 / zoomScale) : 1;
+    const maxZoomLevel = clickZoomLevel * MAX_ZOOM_LEVEL_MULTIPLIER;
+
+    const zoomIn = () => setZoomLevel(Math.min(zoomLevel * ZOOM_LEVEL_STEP, maxZoomLevel));
+
+    const zoomOut = () => {
+        const newZoomLevel = zoomLevel / ZOOM_LEVEL_STEP;
+        if (newZoomLevel <= 1) {
+            resetZoom();
+            return;
+        }
+        setZoomLevel(newZoomLevel);
+    };
 
     const onContainerLayoutChanged = (e: LayoutChangeEvent) => {
         setContainerSize(e.nativeEvent.layout);
@@ -148,53 +170,63 @@ function ImageView({isAuthTokenRequired = false, url, fileName, onError}: ImageV
     }
 
     return (
-        <View
-            ref={scrollableRef}
-            onLayout={onContainerLayoutChanged}
-            style={[styles.imageViewContainer, styles.overflowAuto, styles.pRelative]}
-        >
-            <PressableWithoutFeedback
-                style={{
-                    ...StyleUtils.getZoomSizingStyle({imageSize, containerSize, isZoomed, zoomScale, isLoading: !isImageLoaded}),
-                    ...StyleUtils.getZoomCursorStyle(isZoomed, isDragging),
-                    ...(isZoomed && zoomScale >= 1 ? styles.pRelative : styles.pAbsolute),
-                    ...styles.flex1,
-                }}
-                onPressIn={onContainerPressIn}
-                onPress={onContainerPress}
-                role={CONST.ROLE.IMG}
-                accessibilityLabel={fileName}
-                sentryLabel={CONST.SENTRY_LABEL.ATTACHMENT_MODAL.IMAGE_ZOOM}
+        <View style={[styles.flex1, styles.w100, styles.h100]}>
+            <View
+                ref={scrollableRef}
+                onLayout={onContainerLayoutChanged}
+                style={[styles.imageViewContainer, styles.overflowAuto, styles.pRelative]}
             >
-                {/* eslint-disable-next-line react-native-a11y/has-valid-accessibility-ignores-invert-colors -- Custom Image wrapper does not support this prop. */}
-                <Image
-                    key={reloadKey}
-                    source={typeof url === 'string' ? {uri: url} : url}
-                    isAuthTokenRequired={isAuthTokenRequired}
-                    style={[styles.h100, styles.w100]}
-                    resizeMode={RESIZE_MODES.contain}
-                    onLoadStart={imageLoadingStart}
-                    onProgress={reportLoadActivity}
-                    onLoad={imageLoad}
-                    onLoadEnd={imageLoadingEnd}
-                    waitForSession={() => {
-                        setImageSize({width: 0, height: 0});
-                        setIsLoading(true);
-                        setHasLoadFailed(false);
-                        resetZoom();
+                <PressableWithoutFeedback
+                    style={{
+                        ...StyleUtils.getZoomSizingStyle({imageSize, containerSize, isZoomed, zoomScale, isLoading: !isImageLoaded, zoomLevel}),
+                        ...StyleUtils.getZoomCursorStyle(isZoomed, isDragging),
+                        ...(isZoomed && zoomScale >= 1 ? styles.pRelative : styles.pAbsolute),
+                        ...styles.flex1,
                     }}
-                    onError={handleError}
-                />
-            </PressableWithoutFeedback>
+                    onPressIn={onContainerPressIn}
+                    onPress={onContainerPress}
+                    role={CONST.ROLE.IMG}
+                    accessibilityLabel={fileName}
+                    sentryLabel={CONST.SENTRY_LABEL.ATTACHMENT_MODAL.IMAGE_ZOOM}
+                >
+                    {/* eslint-disable-next-line react-native-a11y/has-valid-accessibility-ignores-invert-colors -- Custom Image wrapper does not support this prop. */}
+                    <Image
+                        key={reloadKey}
+                        source={typeof url === 'string' ? {uri: url} : url}
+                        isAuthTokenRequired={isAuthTokenRequired}
+                        style={[styles.h100, styles.w100]}
+                        resizeMode={RESIZE_MODES.contain}
+                        onLoadStart={imageLoadingStart}
+                        onProgress={reportLoadActivity}
+                        onLoad={imageLoad}
+                        onLoadEnd={imageLoadingEnd}
+                        waitForSession={() => {
+                            setImageSize({width: 0, height: 0});
+                            setIsLoading(true);
+                            setHasLoadFailed(false);
+                            resetZoom();
+                        }}
+                        onError={handleError}
+                    />
+                </PressableWithoutFeedback>
 
-            {shouldShowLoadingIndicator && (
-                <LoadingIndicator
-                    style={[styles.opacity1, styles.bgTransparent]}
-                    extraLoadingContext={LOADING_CONTEXT}
+                {shouldShowLoadingIndicator && (
+                    <LoadingIndicator
+                        style={[styles.opacity1, styles.bgTransparent]}
+                        extraLoadingContext={LOADING_CONTEXT}
+                    />
+                )}
+                {hasLoadTimedOut && !isOffline && <ImageLoadTimeoutNotice onRetry={retryLoad} />}
+                {!isImageLoaded && shouldShowOfflineIndicator && <AttachmentOfflineIndicator />}
+            </View>
+            {isImageLoaded && !hasLoadFailed && (
+                <ZoomControls
+                    onZoomIn={zoomIn}
+                    onZoomOut={zoomOut}
+                    isZoomInDisabled={zoomLevel >= maxZoomLevel}
+                    isZoomOutDisabled={zoomLevel <= 1}
                 />
             )}
-            {hasLoadTimedOut && !isOffline && <ImageLoadTimeoutNotice onRetry={retryLoad} />}
-            {!isImageLoaded && shouldShowOfflineIndicator && <AttachmentOfflineIndicator />}
         </View>
     );
 }

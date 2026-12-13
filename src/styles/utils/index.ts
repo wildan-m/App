@@ -486,9 +486,11 @@ type GetZoomSizingStyleParams = {
     containerSize: Dimensions;
     zoomScale: number;
     isLoading: boolean;
+    /** Zoom level as a multiplier over the base (fit) size; when omitted the zoomed size falls back to the legacy fixed magnification */
+    zoomLevel?: number;
 };
 
-function getZoomSizingStyle({imageSize, containerSize, zoomScale, isZoomed, isLoading}: GetZoomSizingStyleParams): ViewStyle | undefined {
+function getZoomSizingStyle({imageSize, containerSize, zoomScale, isZoomed, isLoading, zoomLevel}: GetZoomSizingStyleParams): ViewStyle | undefined {
     // Hide image until finished loading to prevent showing preview with wrong dimensions
     if (isLoading || imageSize.width === 0 || imageSize.height === 0) {
         return undefined;
@@ -498,20 +500,22 @@ function getZoomSizingStyle({imageSize, containerSize, zoomScale, isZoomed, isLo
 
     // Return different size and offset style based on zoomScale and isZoom.
     if (isZoomed) {
-        // When both width and height are smaller than container(modal) size, set the height by multiplying zoomScale if it is zoomed in.
+        // When both width and height are smaller than container(modal) size, the base size is the original one, so the level multiplies it directly.
         if (zoomScale >= 1) {
             return toViewStyle({
-                height: `${imageSize.height * zoomScale}px`,
-                width: `${imageSize.width * zoomScale}px`,
+                height: `${imageSize.height * (zoomLevel ?? zoomScale)}px`,
+                width: `${imageSize.width * (zoomLevel ?? zoomScale)}px`,
             });
         }
 
-        // If image height and width are bigger than container size, display image with original size because original size is bigger and position absolute.
+        // The base size is the fitted one, so the level multiplies the fitted dimensions; without a level this is the original size, which is bigger than the container, displayed with position absolute.
+        const zoomedHeight = imageSize.height * (zoomLevel === undefined ? 1 : zoomScale * zoomLevel);
+        const zoomedWidth = imageSize.width * (zoomLevel === undefined ? 1 : zoomScale * zoomLevel);
         return toViewStyle({
-            height: `${imageSize.height}px`,
-            width: `${imageSize.width}px`,
-            top,
-            left,
+            height: `${zoomedHeight}px`,
+            width: `${zoomedWidth}px`,
+            top: `${Math.max((containerSize.height - zoomedHeight) / 2, 0)}px`,
+            left: `${Math.max((containerSize.width - zoomedWidth) / 2, 0)}px`,
         });
     }
 

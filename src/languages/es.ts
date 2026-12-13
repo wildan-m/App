@@ -105,6 +105,8 @@ const translations: TranslationDeepObject<typeof en> = {
         markedAsDoneStatus: 'Marcado como listo',
         rotate: 'Rotar',
         zoom: 'Zoom',
+        zoomIn: 'Acercar',
+        zoomOut: 'Alejar',
         password: 'Contraseña',
         securityCode: 'Código de seguridad',
         digits: 'dígitos',

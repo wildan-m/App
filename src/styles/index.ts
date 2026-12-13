@@ -3676,6 +3676,15 @@ const staticStyles = (theme: ThemeColors) =>
             position: 'absolute',
         },
 
+        zoomControls: {
+            zIndex: 23,
+            position: 'absolute',
+            bottom: 24,
+            alignSelf: 'center',
+            flexDirection: 'row',
+            gap: 8,
+        },
+
         attachmentRevealButtonContainer: {
             flex: 1,
             alignItems: 'center',

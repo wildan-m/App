@@ -296,6 +296,8 @@ const SENTRY_LABEL = {
         ITEM: 'AttachmentCarousel-Item',
         MODERATION_BUTTON: 'AttachmentCarousel-ModerationButton',
         RETRY_BUTTON: 'AttachmentView-RetryButton',
+        ZOOM_IN_BUTTON: 'AttachmentView-ZoomInButton',
+        ZOOM_OUT_BUTTON: 'AttachmentView-ZoomOutButton',
     },
     ATTACHMENT_MODAL: {
         SEND_BUTTON: 'AttachmentModal-SendButton',

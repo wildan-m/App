@@ -179,6 +179,8 @@ const translations = {
         markedAsDoneStatus: 'Marked as done',
         rotate: 'Rotate',
         zoom: 'Zoom',
+        zoomIn: 'Zoom in',
+        zoomOut: 'Zoom out',
         password: 'Password',
         securityCode: 'Security code',
         digits: 'digits',

@@ -16,7 +16,10 @@ type ZoomDelta = {offsetX: number; offsetY: number};
 const useClickZoomPan: UseClickZoomPan = ({scrollableRef, containerSize, zoomFactor}) => {
     const canUseTouchScreen = canUseTouchScreenUtil();
 
-    const [isZoomed, setIsZoomed] = useState(false);
+    const [zoomLevel, setZoomLevel] = useState(1);
+    const isZoomed = zoomLevel > 1;
+    // The level click-to-zoom toggles to: the ratio between the content's zoomed and base (fit) rendered sizes
+    const clickZoomLevel = zoomFactor > 0 ? Math.max(zoomFactor, 1 / zoomFactor) : 1;
     const [isDragging, setIsDragging] = useState(false);
     const [isMouseDown, setIsMouseDown] = useState(false);
     const [initialScrollLeft, setInitialScrollLeft] = useState(0);
@@ -77,13 +80,13 @@ const useClickZoomPan: UseClickZoomPan = ({scrollableRef, containerSize, zoomFac
             setIsDragging(false);
             setIsMouseDown(false);
         } else {
-            setIsZoomed(!isZoomed);
+            setZoomLevel(isZoomed ? 1 : clickZoomLevel);
             setIsMouseDown(false);
         }
     };
 
     const resetZoom = () => {
-        setIsZoomed(false);
+        setZoomLevel(1);
         setIsDragging(false);
         setIsMouseDown(false);
         setZoomDelta(undefined);
@@ -137,7 +140,7 @@ const useClickZoomPan: UseClickZoomPan = ({scrollableRef, containerSize, zoomFac
         };
     }, [canUseTouchScreen, trackMovement, trackPointerPosition]);
 
-    return {isZoomed, isDragging, onContainerPressIn, onContainerPress, resetZoom};
+    return {isZoomed, isDragging, onContainerPressIn, onContainerPress, resetZoom, zoomLevel, setZoomLevel};
 };
 
 export default useClickZoomPan;

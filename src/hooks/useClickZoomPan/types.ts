@@ -22,6 +22,12 @@ type UseClickZoomPanResult = {
 
     /** Clears zoom/drag state, e.g. when the content reloads or its container closes */
     resetZoom: () => void;
+
+    /** Current zoom level as a multiplier over the base (fit) size; 1 means not zoomed */
+    zoomLevel: number;
+
+    /** Sets the zoom level directly, e.g. from on-screen zoom controls */
+    setZoomLevel: (zoomLevel: number) => void;
 };
 
 type UseClickZoomPan = (params: UseClickZoomPanParams) => UseClickZoomPanResult;
