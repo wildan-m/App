@@ -87,6 +87,12 @@ type AIInsightChipValue =
 
           /** Duration in seconds */
           value: number;
+      }
+    | {
+          unit: typeof CONST.INSIGHTS.AI_INSIGHT.CHIP_UNIT.POINTS;
+
+          /** Gap in percentage points */
+          value: number;
       };
 
 /** Chip showing how much an item changed */

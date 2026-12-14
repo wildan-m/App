@@ -11398,6 +11398,7 @@ const CONST = {
                 RECORD: 'record',
                 THRESHOLD: 'threshold',
                 CONCENTRATION: 'concentration',
+                SHARE_OF_WAITING: 'shareOfWaiting',
             },
             CHIP_TYPE: {
                 CHANGE: 'change',
@@ -11412,6 +11413,7 @@ const CONST = {
                 AMOUNT: 'amount',
                 COUNT: 'count',
                 DURATION: 'duration',
+                POINTS: 'points',
             },
         },
         VIOLATION_STAGE: {

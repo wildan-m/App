@@ -60,6 +60,11 @@ function InsightsAIChip({chip}: InsightsAIChipProps) {
             value = isBelowPrecision ? `<${formattedDuration}` : formattedDuration;
             break;
         }
+        case CONST.INSIGHTS.AI_INSIGHT.CHIP_UNIT.POINTS: {
+            const roundedPoints = Math.round(chip.value);
+            value = translate('insightsPage.aiInsightPoints', {count: roundedPoints, formattedCount: numberFormat(roundedPoints)});
+            break;
+        }
         default:
             value = numberFormat(chip.value / 100, {style: 'percent', maximumFractionDigits: 0});
     }

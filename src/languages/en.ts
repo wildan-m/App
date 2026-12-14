@@ -1443,6 +1443,8 @@ const translations = {
         comparingWithYourAverage: 'Comparing with your average',
         lookingForAnythingUnusual: 'Looking for anything unusual',
         writingYourInsights: 'Writing your insights',
+        // @context Chip on an AI insight card showing a gap in percentage points, such as "23 points". Keep it short, as the chip is a small badge.
+        aiInsightPoints: ({count, formattedCount}: {count: number; formattedCount: string}) => ({one: `${formattedCount} point`, other: `${formattedCount} points`}),
         tagLevel: (level: string) => `Tag level ${level}`,
         tagLevelLabel: 'Tag level',
         chartEmptyState: {
