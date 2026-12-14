@@ -23,6 +23,9 @@ type AddNewPersonalCardFeedData = {
     plaidConnectedFeed?: string;
     plaidConnectedFeedName?: string;
     plaidAccounts?: LinkAccount[] | PlaidAccount[];
+
+    /** Whether the user saw the "Is this a personal card?" warning during this add-card attempt */
+    hasSeenPersonalCardWarning?: boolean;
 };
 
 /** Issue new card flow steps */

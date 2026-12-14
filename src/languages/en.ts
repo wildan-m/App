@@ -3273,6 +3273,11 @@ const translations = {
         thisIsPersonalCard: 'This is a personal card',
         thisIsCompanyCard: 'This is a company card',
         askAdmin: 'Ask your admin',
+        multipleCardsTitle: 'Are these company cards?',
+        multipleCardsPrompt:
+            'This connection is adding multiple cards. If they belong to your team, connect them under Company Cards instead so you can assign cards to the right people and use card reconciliation, accounting integrations, and automated card accruals.',
+        goToCompanyCards: 'Go to Company Cards',
+        addAsPersonalCards: 'Add as personal cards',
         warningDescription: ({isAdmin}: {isAdmin?: boolean}) =>
             `If so, great! But if it's a <strong>company</strong> card, please ${isAdmin ? 'assign it from your workspace instead.' : 'ask your admin to assign it to you from the workspace instead.'}`,
         bankConnectionError: 'Bank connection issue',

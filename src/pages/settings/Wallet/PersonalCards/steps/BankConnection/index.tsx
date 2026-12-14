@@ -16,7 +16,8 @@ import useThemeStyles from '@hooks/useThemeStyles';
 import {getLatestErrorMessage} from '@libs/ErrorUtils';
 
 import PersonalCardsErrorConfirmation from '@pages/settings/Wallet/PersonalCards/PersonalCardsErrorConfirmation';
-import useGetNewPersonalCard from '@pages/settings/Wallet/PersonalCards/useGetNewPersonalCard';
+import useGetNewPersonalCards from '@pages/settings/Wallet/PersonalCards/useGetNewPersonalCards';
+import usePromptAdminAboutCompanyCards from '@pages/settings/Wallet/PersonalCards/usePromptAdminAboutCompanyCards';
 
 import {getPersonalCardBankConnection} from '@userActions/getCompanyCardBankConnection';
 import {setAddNewPersonalCardStepAndData} from '@userActions/PersonalCards';
@@ -89,7 +90,9 @@ function BankConnection() {
     const url = getPersonalCardBankConnection(bankName);
     const headerTitle = translate('workspace.companyCards.addCards');
     const onImportPlaidAccounts = useImportPersonalPlaidAccounts();
-    const newCard = useGetNewPersonalCard();
+    const newCards = useGetNewPersonalCards();
+    const {shouldPromptAdminAboutCompanyCards, isPromptBlocking, promptAdminAboutCompanyCards} = usePromptAdminAboutCompanyCards();
+    const plaidAccountsCount = addNewCard?.data?.plaidAccounts?.length ?? 0;
     const hasImportError = !isEmptyObject(addNewCard?.errors);
     const errorMessage = getLatestErrorMessage(addNewCard) || undefined;
 
@@ -113,21 +116,35 @@ function BankConnection() {
             customWindow?.close();
             return;
         }
-        if (newCard && !hasImportError) {
+        if (newCards.length > 0 && !hasImportError) {
             customWindow?.close();
+            if (shouldPromptAdminAboutCompanyCards(newCards.length)) {
+                promptAdminAboutCompanyCards(newCards);
+                return;
+            }
+            if (isPromptBlocking) {
+                return;
+            }
             setAddNewPersonalCardStepAndData({
                 step: CONST.PERSONAL_CARDS.STEP.SUCCESS,
             });
             return;
         }
         if (isPlaid) {
+            if (shouldPromptAdminAboutCompanyCards(plaidAccountsCount)) {
+                promptAdminAboutCompanyCards();
+                return;
+            }
+            if (isPromptBlocking) {
+                return;
+            }
             onImportPlaidAccounts();
             return;
         }
         if (url) {
             customWindow = openBankConnection(url);
         }
-    }, [hasImportError, isOffline, isPlaid, newCard, onImportPlaidAccounts, url]);
+    }, [hasImportError, isOffline, isPlaid, isPromptBlocking, newCards, onImportPlaidAccounts, plaidAccountsCount, promptAdminAboutCompanyCards, shouldPromptAdminAboutCompanyCards, url]);
 
     return (
         <ScreenWrapper

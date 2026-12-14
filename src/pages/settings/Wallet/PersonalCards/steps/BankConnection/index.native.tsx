@@ -13,7 +13,8 @@ import {getLatestErrorMessage} from '@libs/ErrorUtils';
 import getUAForWebView from '@libs/getUAForWebView';
 
 import PersonalCardsErrorConfirmation from '@pages/settings/Wallet/PersonalCards/PersonalCardsErrorConfirmation';
-import useGetNewPersonalCard from '@pages/settings/Wallet/PersonalCards/useGetNewPersonalCard';
+import useGetNewPersonalCards from '@pages/settings/Wallet/PersonalCards/useGetNewPersonalCards';
+import usePromptAdminAboutCompanyCards from '@pages/settings/Wallet/PersonalCards/usePromptAdminAboutCompanyCards';
 
 import {getPersonalCardBankConnection} from '@userActions/getCompanyCardBankConnection';
 import {setAddNewPersonalCardStepAndData} from '@userActions/PersonalCards';
@@ -43,7 +44,9 @@ function BankConnection() {
     const [isConnectionCompleted, setConnectionCompleted] = useState(false);
     const headerTitle = translate('workspace.companyCards.addCards');
     const onImportPlaidAccounts = useImportPersonalPlaidAccounts();
-    const newCard = useGetNewPersonalCard();
+    const newCards = useGetNewPersonalCards();
+    const {shouldPromptAdminAboutCompanyCards, isPromptBlocking, promptAdminAboutCompanyCards} = usePromptAdminAboutCompanyCards();
+    const plaidAccountsCount = addNewCard?.data?.plaidAccounts?.length ?? 0;
     const isNewCardError = !isEmptyObject(addNewCard?.errors);
     const errorMessage = getLatestErrorMessage(addNewCard) || undefined;
 
@@ -62,15 +65,29 @@ function BankConnection() {
             return;
         }
 
-        if (newCard && !isNewCardError) {
+        if (newCards.length > 0 && !isNewCardError) {
+            if (shouldPromptAdminAboutCompanyCards(newCards.length)) {
+                promptAdminAboutCompanyCards(newCards);
+                return;
+            }
+            if (isPromptBlocking) {
+                return;
+            }
             setAddNewPersonalCardStepAndData({
                 step: CONST.PERSONAL_CARDS.STEP.SUCCESS,
             });
         }
         if (isPlaid) {
+            if (shouldPromptAdminAboutCompanyCards(plaidAccountsCount)) {
+                promptAdminAboutCompanyCards();
+                return;
+            }
+            if (isPromptBlocking) {
+                return;
+            }
             onImportPlaidAccounts();
         }
-    }, [url, isPlaid, onImportPlaidAccounts, newCard, isNewCardError]);
+    }, [url, isPlaid, onImportPlaidAccounts, newCards, isNewCardError, isPromptBlocking, plaidAccountsCount, promptAdminAboutCompanyCards, shouldPromptAdminAboutCompanyCards]);
 
     const checkIfConnectionCompleted = (navState: WebViewNavigation) => {
         if (!navState.url.includes(ROUTES.BANK_CONNECTION_COMPLETE)) {
