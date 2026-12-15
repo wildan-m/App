@@ -227,3 +227,12 @@
 - Upstream PR/issue: N/A, changes 1 and 3 fix the Android fallback added by patch `006`, and change 4 fixes the header check added by patch `015`
 - E/App issue: https://github.com/Expensify/App/issues/108656
 - PR introducing patch: https://github.com/Expensify/App/pull/108742
+
+### [@shopify+flash-list+2.3.2+019+stop-layout-feedback-nested-update-crash.patch](@shopify+flash-list+2.3.2+019+stop-layout-feedback-nested-update-crash.patch)
+
+- Reason: Stops a sustained layout feedback loop from crashing the app with React's "Maximum update depth exceeded" (#185). `RecyclerView`'s layout-update effect schedules a synchronous state update on every pass whichever branch it takes: `setRenderId` when the measured layouts changed, and `ViewHolderCollection.commitLayout()` (also a `setRenderId`, inside `ViewHolderCollection`) when they did not. The existing `RenderTimeTracker` breaker (`maxRendersWithoutCommit = 40`) cannot stop a feedback loop for three reasons: React's limit of 50 nested updates is usually reached first because one pass can cost up to three updates (the commit also re-renders `ViewHolderCollection`, whose container-size effect calls `recyclerViewContext.layout()`); the breaker's fallback branch still calls `commitLayout()`, which continues the chain; and the forced commit's commit effect calls `markRenderComplete()`, which resets the breaker's own budget mid-loop. Individual stimuli have been fixed before (pagination in #104501, subpixel rounding in patch `010`, scrollbar flicker in patch `012`), yet the Sentry grouping APP-DQ2 keeps recurring with new, unidentified stimuli. The patch counts how many times the layout-update effect runs without the browser painting in between (a counter cleared by a one-shot animation frame). Past 15 passes it schedules nothing synchronous: it logs the existing `exceededMaxRendersWithoutCommit` warning and defers a single `commitLayout()` + offset correction to the next animation frame, where React's nested-update accounting has unwound, so the list settles to the last computed layout instead of taking the app down. The warning keeps appearing while a stimulus oscillates, so residual triggers stay visible in the console and Sentry breadcrumbs. Both frame callbacks are cancelled on unmount.
+- Files changed: `dist/recyclerview/RecyclerView.js` and `src/recyclerview/RecyclerView.tsx`.
+- Upstream PR/issue: TBD
+- E/App issue: https://github.com/Expensify/App/issues/110060
+- Sentry: https://expensify.sentry.io/issues/APP-DQ2
+- PR introducing patch: TBD

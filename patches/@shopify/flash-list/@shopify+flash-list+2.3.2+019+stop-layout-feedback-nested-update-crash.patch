@@ -1,0 +1,155 @@
+diff --git a/node_modules/@shopify/flash-list/dist/recyclerview/RecyclerView.js b/node_modules/@shopify/flash-list/dist/recyclerview/RecyclerView.js
+index 23e3338..a5072f7 100644
+--- a/node_modules/@shopify/flash-list/dist/recyclerview/RecyclerView.js
++++ b/node_modules/@shopify/flash-list/dist/recyclerview/RecyclerView.js
+@@ -21,6 +21,15 @@ import { StickyHeaders } from "./components/StickyHeaders";
+ import { ScrollAnchor } from "./components/ScrollAnchor";
+ import { useRecyclerViewController } from "./hooks/useRecyclerViewController";
+ import { RenderTimeTracker } from "./helpers/RenderTimeTracker";
++/**
++ * How many times the layout-update effect may run without the browser painting in between.
++ * A layout feedback loop schedules a synchronous state update from the effect on every pass, and
++ * React throws "Maximum update depth exceeded" (#185) at 50 nested updates; one pass can cost up
++ * to three updates (renderId, layoutTreeId and the ViewHolderCollection commit), so the guard has
++ * to trip at 15 to stay below React's limit. Legitimate mounts and data updates settle within a
++ * handful of passes and never reach it.
++ */
++const MAX_LAYOUT_PASSES_BETWEEN_PAINTS = 15;
+ /**
+  * Main RecyclerView component that handles list rendering, scrolling, and item recycling.
+  * @template T - The type of items in the list
+@@ -62,6 +71,21 @@ const RecyclerViewComponent = (props, ref) => {
+     const { applyOffsetCorrection, computeFirstVisibleIndexForOffsetCorrection, applyInitialScrollIndex, retryClampedAndroidInvertedScroll, handlerMethods, isScrollingProgrammatically, isScrolling, runAfterProgrammaticScroll, notifyProgrammaticScrollSettled, notifyScrollActive, notifyScrollSettled, getLastScrollTime, } = useRecyclerViewController(recyclerViewManager, ref, scrollViewRef, scrollAnchorRef);
+     // Initialize view holder collection ref
+     const viewHolderCollectionRef = useRef(null);
++    // Guard state for the layout-update effect: passes since the last paint, the frame callback
++    // that clears that count, and the frame callback that flushes a deferred commit.
++    const layoutPassesBetweenPaintsRef = useRef(0);
++    const layoutPassResetHandleRef = useRef(null);
++    const deferredCommitHandleRef = useRef(null);
++    useEffect(() => {
++        return () => {
++            if (layoutPassResetHandleRef.current !== null) {
++                cancelAnimationFrame(layoutPassResetHandleRef.current);
++            }
++            if (deferredCommitHandleRef.current !== null) {
++                cancelAnimationFrame(deferredCommitHandleRef.current);
++            }
++        };
++    }, []);
+     // Hook to handle list loading
+     useOnListLoad(recyclerViewManager, onLoad);
+     // Hook to detect when scrolling reaches list bounds
+@@ -174,6 +198,34 @@ const RecyclerViewComponent = (props, ref) => {
+             ((_b = containerViewSizeRef.current) === null || _b === void 0 ? void 0 : _b.height) === 0) {
+             return;
+         }
++        // A layout feedback loop re-enters this effect synchronously on every pass, and both of its
++        // branches schedule another state update, so React kills the app with error #185 before the
++        // renders-without-commit breaker below can stop it (the breaker's forced commit is itself an
++        // update, and its commit effect resets the breaker's budget). Count passes between paints
++        // and, past the threshold, schedule nothing synchronous: flush one commit after the paint,
++        // where React's nested-update accounting has unwound.
++        layoutPassesBetweenPaintsRef.current++;
++        if (layoutPassResetHandleRef.current === null) {
++            layoutPassResetHandleRef.current = requestAnimationFrame(() => {
++                layoutPassResetHandleRef.current = null;
++                layoutPassesBetweenPaintsRef.current = 0;
++            });
++        }
++        if (layoutPassesBetweenPaintsRef.current > MAX_LAYOUT_PASSES_BETWEEN_PAINTS) {
++            console.warn(WarningMessages.exceededMaxRendersWithoutCommit);
++            if (deferredCommitHandleRef.current === null) {
++                deferredCommitHandleRef.current = requestAnimationFrame(() => {
++                    var _c;
++                    deferredCommitHandleRef.current = null;
++                    if (recyclerViewManager.isDisposed) {
++                        return;
++                    }
++                    (_c = viewHolderCollectionRef.current) === null || _c === void 0 ? void 0 : _c.commitLayout();
++                    applyOffsetCorrection();
++                });
++            }
++            return;
++        }
+         const layoutInfo = Array.from(refHolder, ([index, viewHolderRef]) => {
+             const layout = measureItemLayout(viewHolderRef.current, recyclerViewManager.tryGetLayout(index));
+             // comapre height with stored layout
+diff --git a/node_modules/@shopify/flash-list/src/recyclerview/RecyclerView.tsx b/node_modules/@shopify/flash-list/src/recyclerview/RecyclerView.tsx
+index cac633c..69b5239 100644
+--- a/node_modules/@shopify/flash-list/src/recyclerview/RecyclerView.tsx
++++ b/node_modules/@shopify/flash-list/src/recyclerview/RecyclerView.tsx
+@@ -57,6 +57,16 @@ import { ScrollAnchor, ScrollAnchorRef } from "./components/ScrollAnchor";
+ import { useRecyclerViewController } from "./hooks/useRecyclerViewController";
+ import { RenderTimeTracker } from "./helpers/RenderTimeTracker";
+ 
++/**
++ * How many times the layout-update effect may run without the browser painting in between.
++ * A layout feedback loop schedules a synchronous state update from the effect on every pass, and
++ * React throws "Maximum update depth exceeded" (#185) at 50 nested updates; one pass can cost up
++ * to three updates (renderId, layoutTreeId and the ViewHolderCollection commit), so the guard has
++ * to trip at 15 to stay below React's limit. Legitimate mounts and data updates settle within a
++ * handful of passes and never reach it.
++ */
++const MAX_LAYOUT_PASSES_BETWEEN_PAINTS = 15;
++
+ /**
+  * Main RecyclerView component that handles list rendering, scrolling, and item recycling.
+  * @template T - The type of items in the list
+@@ -155,6 +165,22 @@ const RecyclerViewComponent = <T,>(
+   // Initialize view holder collection ref
+   const viewHolderCollectionRef = useRef<ViewHolderCollectionRef>(null);
+ 
++  // Guard state for the layout-update effect: passes since the last paint, the frame callback
++  // that clears that count, and the frame callback that flushes a deferred commit.
++  const layoutPassesBetweenPaintsRef = useRef(0);
++  const layoutPassResetHandleRef = useRef<number | null>(null);
++  const deferredCommitHandleRef = useRef<number | null>(null);
++  useEffect(() => {
++    return () => {
++      if (layoutPassResetHandleRef.current !== null) {
++        cancelAnimationFrame(layoutPassResetHandleRef.current);
++      }
++      if (deferredCommitHandleRef.current !== null) {
++        cancelAnimationFrame(deferredCommitHandleRef.current);
++      }
++    };
++  }, []);
++
+   // Hook to handle list loading
+   useOnListLoad(recyclerViewManager, onLoad);
+ 
+@@ -294,6 +320,33 @@ const RecyclerViewComponent = <T,>(
+    */
+   // eslint-disable-next-line react-hooks/exhaustive-deps
+   useLayoutEffect(() => {
++    // A layout feedback loop re-enters this effect synchronously on every pass, and both of its
++    // branches schedule another state update, so React kills the app with error #185 before the
++    // renders-without-commit breaker below can stop it (the breaker's forced commit is itself an
++    // update, and its commit effect resets the breaker's budget). Count passes between paints
++    // and, past the threshold, schedule nothing synchronous: flush one commit after the paint,
++    // where React's nested-update accounting has unwound.
++    layoutPassesBetweenPaintsRef.current++;
++    if (layoutPassResetHandleRef.current === null) {
++      layoutPassResetHandleRef.current = requestAnimationFrame(() => {
++        layoutPassResetHandleRef.current = null;
++        layoutPassesBetweenPaintsRef.current = 0;
++      });
++    }
++    if (layoutPassesBetweenPaintsRef.current > MAX_LAYOUT_PASSES_BETWEEN_PAINTS) {
++      console.warn(WarningMessages.exceededMaxRendersWithoutCommit);
++      if (deferredCommitHandleRef.current === null) {
++        deferredCommitHandleRef.current = requestAnimationFrame(() => {
++          deferredCommitHandleRef.current = null;
++          if (recyclerViewManager.isDisposed) {
++            return;
++          }
++          viewHolderCollectionRef.current?.commitLayout();
++          applyOffsetCorrection();
++        });
++      }
++      return;
++    }
+     const layoutInfo = Array.from(refHolder, ([index, viewHolderRef]) => {
+       const layout = measureItemLayout(
+         viewHolderRef.current!,
