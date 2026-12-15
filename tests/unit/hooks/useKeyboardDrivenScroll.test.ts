@@ -138,7 +138,7 @@ describe('useKeyboardDrivenScroll', () => {
         jest.clearAllMocks();
         mockVisibleHeight = 600;
         mockScrollOffset = 0;
-        mockContentHeight = 0;
+        mockContentHeight = 1000;
         mockMeasuredContentHeight = null;
         mockFrameCallback = undefined;
         mockFocusedInputReaction = undefined;
@@ -554,6 +554,24 @@ describe('useKeyboardDrivenScroll', () => {
         // Then the content covers half of the way to the end it can reach on that frame, and lands on the end when the keyboard stops
         expect(mockScrollTo).toHaveBeenNthCalledWith(1, scrollableRef, 0, 425, false);
         expect(mockScrollTo).toHaveBeenNthCalledWith(2, scrollableRef, 0, 700, false);
+    });
+
+    it('lands and settles on the end of the content for a target past it, as Android would scroll on to a blank page', () => {
+        // Given a target past the end of a 1000 px tall content, set before the keyboard opens
+        mockMeasuredContentHeight = 1000;
+        const {scrollWithKeyboard, startKeyboard, endKeyboard} = renderKeyboardDrivenScroll();
+        scrollWithKeyboard(Number.MAX_SAFE_INTEGER);
+        startKeyboard(KEYBOARD_HEIGHT);
+
+        // When the keyboard stops with the view shrunk to 300 px, and the settle delay passes
+        mockVisibleHeight = 300;
+        endKeyboard(KEYBOARD_HEIGHT);
+        runFrameAfter(400);
+
+        // Then both animated scrolls go to the last offset the content can reach
+        expect(mockScrollTo).toHaveBeenCalledTimes(2);
+        expect(mockScrollTo).toHaveBeenNthCalledWith(1, scrollableRef, 0, 700, true);
+        expect(mockScrollTo).toHaveBeenNthCalledWith(2, scrollableRef, 0, 700, true);
     });
 
     it.each([
