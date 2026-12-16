@@ -5,12 +5,16 @@ import useNetwork from '@hooks/useNetwork';
 import useOnyx from '@hooks/useOnyx';
 import useSwitchToClassic from '@hooks/useSwitchToClassic';
 
+import {resetExitSurveyForm} from '@libs/actions/ExitSurvey';
 import {maskOnyxState, readOnyxState, saveOnyxStateFile} from '@libs/ExportOnyxState';
+import createDynamicRoute from '@libs/Navigation/helpers/dynamicRoutesUtils/createDynamicRoute';
+import Navigation from '@libs/Navigation/Navigation';
 
 import TroubleshootPage from '@pages/settings/Troubleshoot/TroubleshootPage';
 
 import type CONFIG from '@src/CONFIG';
 import ONYXKEYS from '@src/ONYXKEYS';
+import {DYNAMIC_ROUTES} from '@src/ROUTES';
 import type {TryNewDot} from '@src/types/onyx';
 
 import {subDays} from 'date-fns';
@@ -356,6 +360,37 @@ describe('TroubleshootPage switch to Classic', () => {
 
         // Then the user can still open the survey, like from Settings
         expect(screen.getByRole('button', {name: goToClassicButtonName})).toBeEnabled();
+    });
+
+    it('keeps the entry disabled after a cache reset until OpenApp returns, then opens the survey reason page', () => {
+        // Given a web user who just reset the cache, so tryNewDot is missing while OpenApp is loading
+        let isLoadingApp = true;
+        mockTryNewDot = undefined;
+        jest.mocked(useOnyx).mockImplementation((key) => {
+            switch (key) {
+                case ONYXKEYS.NVP_TRY_NEW_DOT:
+                    return [mockTryNewDot, {status: 'loaded'}];
+                case ONYXKEYS.IS_LOADING_APP:
+                    return [isLoadingApp, {status: 'loaded'}];
+                default:
+                    return [undefined, {status: 'loaded'}];
+            }
+        });
+        jest.mocked(resetExitSurveyForm).mockImplementation((onComplete) => onComplete());
+
+        const {rerender} = render(React.createElement(TroubleshootPage));
+        expect(screen.getByRole('button', {name: goToClassicButtonName})).toBeDisabled();
+
+        // When OpenApp restores an account that prefers New Expensify and the user taps the entry
+        mockTryNewDot = createMock<TryNewDot>({classicRedirect: {dismissed: false}});
+        isLoadingApp = false;
+        rerender(React.createElement(TroubleshootPage));
+        fireEvent.press(screen.getByRole('button', {name: goToClassicButtonName}));
+
+        // Then the reason page, which has "Go back just once", opens instead of the confirmation page
+        expect(Navigation.navigate).toHaveBeenCalledTimes(1);
+        expect(createDynamicRoute).toHaveBeenCalledTimes(1);
+        expect(createDynamicRoute).toHaveBeenCalledWith(DYNAMIC_ROUTES.EXIT_SURVEY_REASON.path);
     });
 
     it('disables the entry while a switch is waiting for the server', () => {

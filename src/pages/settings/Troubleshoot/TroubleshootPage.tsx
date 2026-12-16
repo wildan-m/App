@@ -153,8 +153,9 @@ function TroubleshootPage() {
                       action: () => closeReactNativeApp({shouldSetNVP: true, isTrackingGPS}),
                   }
                 : {
+                      // The survey page depends on tryNewDot, which is missing after a cache reset until OpenApp returns.
                       // If the exit survey was completed recently, Classic opens only after the server saves the switch, which can't happen offline
-                      disabled: isSwitchingToClassic || (isOffline && surveyCompletedWithinLastMonth),
+                      disabled: isLoadingTryNewDot || isSwitchingToClassic || (isOffline && surveyCompletedWithinLastMonth),
                       action() {
                           if (surveyCompletedWithinLastMonth) {
                               switchToClassic('');
