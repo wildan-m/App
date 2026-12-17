@@ -1,4 +1,4 @@
-import {useReportChartCaptureLoading} from '@components/Charts/context/ChartCaptureContext';
+import {ChartCaptureContext, useReportChartCaptureLoading} from '@components/Charts/context/ChartCaptureContext';
 import type {ChartAverage} from '@components/Search/buildChartSeries';
 import type {ChartStackStage} from '@components/Search/buildStackedSeries';
 import {buildViewOnSpendQuery} from '@components/Search/chartDrillDown';
@@ -58,7 +58,7 @@ import viewRef from '@src/types/utils/viewRef';
 import type {OnyxEntry} from 'react-native-onyx';
 import type {NonEmptyTuple} from 'type-fest';
 
-import React, {useRef} from 'react';
+import React, {useContext, useRef, useState} from 'react';
 import {View} from 'react-native';
 import Animated, {FadeIn} from 'react-native-reanimated';
 
@@ -204,6 +204,13 @@ function InsightsChartWidget({
     }
 
     const chartCaptureRef: InsightsCaptureRef = useRef(null);
+    const parentCaptureContext = useContext(ChartCaptureContext);
+    const [isCopyingImage, setIsCopyingImage] = useState(false);
+    // Hides tooltips and hover indicators inside this card while its image is captured, like the dashboard export does page-wide
+    const captureContextValue = {
+        isCapturing: isCopyingImage || (parentCaptureContext?.isCapturing ?? false),
+        reportLoading: parentCaptureContext?.reportLoading ?? (() => {}),
+    };
     const savedExcludedItemKeys = useInsightsExclusions(chart.graphKey);
     const rankedItems = chart.rankedItems;
     const excludedItemKeys = rankedItems ? savedExcludedItemKeys : getEmptyArray<string>();
@@ -261,12 +268,14 @@ function InsightsChartWidget({
     };
 
     const copyChartAsImage = () => {
+        setIsCopyingImage(true);
         copyInsightsChartImage({captureRef: chartCaptureRef, backgroundColor: theme.appBG})
             .then(() => Growl.success({bodyText: translate('common.copied'), position: CONST.GROWL.POSITION.BOTTOM_RIGHT}))
             .catch((error: unknown) => {
                 Log.warn('[Insights] Could not copy chart image', {error: getErrorMessage(error)});
                 Growl.error({bodyText: translate('common.genericErrorMessage'), position: CONST.GROWL.POSITION.BOTTOM_RIGHT});
-            });
+            })
+            .finally(() => setIsCopyingImage(false));
     };
 
     const openDetails =
@@ -396,147 +405,149 @@ function InsightsChartWidget({
         ) : null;
 
     return (
-        <WidgetContainer
-            ref={viewRef(chartCaptureRef)}
-            title={translate(chart.titleKey)}
-            titleContent={
-                shownViolationStage || exclusionsNote ? (
-                    <>
-                        <Text style={styles.getWidgetContainerTitleStyle(theme.text)}>{translate(chart.titleKey)}</Text>
-                        {!!shownViolationStage && (
-                            <Text
-                                variant="label"
-                                style={styles.textSupporting}
-                                numberOfLines={1}
-                            >
-                                {translate(`insightsPage.violationStage.${shownViolationStage}`)}
-                            </Text>
-                        )}
-                        {exclusionsNote}
-                    </>
-                ) : undefined
-            }
-            titleRightContent={
-                controls.length > 0 || !!groupByControl || !!explainButton || !!headerMenu ? (
-                    <View style={[styles.flexRow, styles.alignItemsCenter, styles.flexShrink1]}>
-                        {controls}
-                        {groupByControl}
-                        {explainButton}
-                        {headerMenu}
-                    </View>
-                ) : null
-            }
-        >
-            {/* Loading and ready share a key, so data landing doesn't replay the fade over the skeleton */}
-            <Animated.View
-                key={isLoading ? INSIGHTS_CHART_STATE.READY : state}
-                entering={FadeIn.duration(CONST.SEARCH.ANIMATION.FADE_DURATION)}
-            >
-                {state === INSIGHTS_CHART_STATE.OFFLINE && <ChartOfflineState />}
-                {state === INSIGHTS_CHART_STATE.ERROR && <ChartErrorState onRetry={onRetry} />}
-                {state === INSIGHTS_CHART_STATE.EMPTY && !!rankedItems && isEveryItemExcluded && (
-                    <InsightsAllExcludedState
-                        rankedItems={rankedItems}
-                        onEditExclusions={openExcludePanel}
-                    />
-                )}
-                {state === INSIGHTS_CHART_STATE.EMPTY && !isEveryItemExcluded && (
-                    <ChartEmptyState
-                        testID={`insightsChartEmptyState-${chart.graphKey}`}
-                        title={translate(chart.emptyTitleKey)}
-                        description={translate(
-                            chart.emptyDescriptionKey ??
-                                (isWorkspaceControlShown ? 'insightsPage.chartEmptyState.tryDifferentDateOrWorkspace' : 'insightsPage.chartEmptyState.tryDifferentDate'),
-                        )}
-                    />
-                )}
-                {isSummaryLoading && <InsightsChartSummarySkeleton />}
-                {isHeadline && state === INSIGHTS_CHART_STATE.READY && headlineSummary && (
-                    <InsightsChartSummary
-                        summary={headlineSummary}
-                        stages={stages}
-                        currency={filters.groupCurrency}
-                        shouldShowChange={filters.compare === CONST.SEARCH.COMPARE.PREVIOUS_PERIOD && !!comparison}
-                    />
-                )}
-                {(state === INSIGHTS_CHART_STATE.LOADING || state === INSIGHTS_CHART_STATE.READY) &&
-                    (view === CONST.SEARCH.VIEW.TABLE ? (
-                        !!tableSpec &&
-                        (handledByStage ? (
-                            <InsightsHandledByTable
-                                title={translate(chart.titleKey)}
-                                data={data}
-                                tableSpec={tableSpec}
-                                countDimension={countDimension}
-                                comparison={comparison}
-                                isComparingPreviousPeriod={filters.compare === CONST.SEARCH.COMPARE.PREVIOUS_PERIOD}
-                                stage={handledByStage}
-                                policyIDs={filters.policyIDs}
-                                isLoading={isLoading}
-                            />
-                        ) : (
-                            <InsightsRankingTable
-                                title={translate(chart.titleKey)}
-                                data={data}
-                                groupBy={groupBy}
-                                tableSpec={tableSpec}
-                                countDimension={countDimension}
-                                rowLimit={chart.limit}
-                                comparison={comparison}
-                                isComparingPreviousPeriod={filters.compare === CONST.SEARCH.COMPARE.PREVIOUS_PERIOD}
-                                queryJSON={queryJSONForSearch}
-                                isLoading={isLoading}
-                                onRowPress={openDetails}
-                            />
-                        ))
-                    ) : (
-                        <View style={cardPaddingBottom}>
-                            <SearchChartView
-                                queryJSON={queryJSON}
-                                view={view}
-                                groupBy={groupBy}
-                                data={data}
-                                metric={chart.metric}
-                                countDimension={countDimension}
-                                isLoading={isLoading}
-                                shouldDrillDownOnPress={supportsDrillIn && (!!openDetails || !!queryJSONForSearch)}
-                                drillDownQueryJSON={queryJSONForSearch}
-                                comparison={comparison}
-                                shouldShowRunningTotal={shouldShowRunningTotal}
-                                stages={stackStages}
-                                chartContainerStyle={cardPaddingHorizontal}
-                                dateFilterKey={chart.dateFilterKey}
-                                trackedFrom={trackedFrom}
-                                shouldNameAveragePeriod={chart.shouldNameAveragePeriod}
-                                today={today}
-                                shouldShowSinglePointAsBar
-                                shouldShowGroupLabels={isTimeGrouped}
-                                onGroupPress={openDetails}
-                                tooltipFooter={openDetails ? <Text style={[styles.chartTooltipText, styles.link, styles.mt2]}>{translate('insightsPage.viewDetails')}</Text> : undefined}
-                                renderDetails={
-                                    shouldShowTable
-                                        ? ({rows, formatValue}) => (
-                                              <InsightsDataTable
-                                                  rows={rows}
-                                                  formatValue={formatValue}
-                                                  isLoading={isLoading}
-                                                  skeletonRowCount={groupBy === CONST.SEARCH.GROUP_BY.WORKFLOW_STAGE ? Object.keys(CONST.SEARCH.WORKFLOW_STAGES).length : undefined}
-                                                  onRowPress={openDetails}
-                                              />
-                                          )
-                                        : undefined
-                                }
-                            />
+        <ChartCaptureContext.Provider value={captureContextValue}>
+            <WidgetContainer
+                ref={viewRef(chartCaptureRef)}
+                title={translate(chart.titleKey)}
+                titleContent={
+                    shownViolationStage || exclusionsNote ? (
+                        <>
+                            <Text style={styles.getWidgetContainerTitleStyle(theme.text)}>{translate(chart.titleKey)}</Text>
+                            {!!shownViolationStage && (
+                                <Text
+                                    variant="label"
+                                    style={styles.textSupporting}
+                                    numberOfLines={1}
+                                >
+                                    {translate(`insightsPage.violationStage.${shownViolationStage}`)}
+                                </Text>
+                            )}
+                            {exclusionsNote}
+                        </>
+                    ) : undefined
+                }
+                titleRightContent={
+                    controls.length > 0 || !!groupByControl || !!explainButton || !!headerMenu ? (
+                        <View style={[styles.flexRow, styles.alignItemsCenter, styles.flexShrink1]}>
+                            {controls}
+                            {groupByControl}
+                            {explainButton}
+                            {headerMenu}
                         </View>
-                    ))}
-            </Animated.View>
-            {(state === INSIGHTS_CHART_STATE.READY || state === INSIGHTS_CHART_STATE.EMPTY) && (
-                <>
-                    {isTimeGrouped && !!trackedFrom && doesRangeStartBeforeTracking(filters, trackedFrom) && <InsightsTrackedFromNote trackedFrom={trackedFrom} />}
-                    {notes}
-                </>
-            )}
-        </WidgetContainer>
+                    ) : null
+                }
+            >
+                {/* Loading and ready share a key, so data landing doesn't replay the fade over the skeleton */}
+                <Animated.View
+                    key={isLoading ? INSIGHTS_CHART_STATE.READY : state}
+                    entering={FadeIn.duration(CONST.SEARCH.ANIMATION.FADE_DURATION)}
+                >
+                    {state === INSIGHTS_CHART_STATE.OFFLINE && <ChartOfflineState />}
+                    {state === INSIGHTS_CHART_STATE.ERROR && <ChartErrorState onRetry={onRetry} />}
+                    {state === INSIGHTS_CHART_STATE.EMPTY && !!rankedItems && isEveryItemExcluded && (
+                        <InsightsAllExcludedState
+                            rankedItems={rankedItems}
+                            onEditExclusions={openExcludePanel}
+                        />
+                    )}
+                    {state === INSIGHTS_CHART_STATE.EMPTY && !isEveryItemExcluded && (
+                        <ChartEmptyState
+                            testID={`insightsChartEmptyState-${chart.graphKey}`}
+                            title={translate(chart.emptyTitleKey)}
+                            description={translate(
+                                chart.emptyDescriptionKey ??
+                                    (isWorkspaceControlShown ? 'insightsPage.chartEmptyState.tryDifferentDateOrWorkspace' : 'insightsPage.chartEmptyState.tryDifferentDate'),
+                            )}
+                        />
+                    )}
+                    {isSummaryLoading && <InsightsChartSummarySkeleton />}
+                    {isHeadline && state === INSIGHTS_CHART_STATE.READY && headlineSummary && (
+                        <InsightsChartSummary
+                            summary={headlineSummary}
+                            stages={stages}
+                            currency={filters.groupCurrency}
+                            shouldShowChange={filters.compare === CONST.SEARCH.COMPARE.PREVIOUS_PERIOD && !!comparison}
+                        />
+                    )}
+                    {(state === INSIGHTS_CHART_STATE.LOADING || state === INSIGHTS_CHART_STATE.READY) &&
+                        (view === CONST.SEARCH.VIEW.TABLE ? (
+                            !!tableSpec &&
+                            (handledByStage ? (
+                                <InsightsHandledByTable
+                                    title={translate(chart.titleKey)}
+                                    data={data}
+                                    tableSpec={tableSpec}
+                                    countDimension={countDimension}
+                                    comparison={comparison}
+                                    isComparingPreviousPeriod={filters.compare === CONST.SEARCH.COMPARE.PREVIOUS_PERIOD}
+                                    stage={handledByStage}
+                                    policyIDs={filters.policyIDs}
+                                    isLoading={isLoading}
+                                />
+                            ) : (
+                                <InsightsRankingTable
+                                    title={translate(chart.titleKey)}
+                                    data={data}
+                                    groupBy={groupBy}
+                                    tableSpec={tableSpec}
+                                    countDimension={countDimension}
+                                    rowLimit={chart.limit}
+                                    comparison={comparison}
+                                    isComparingPreviousPeriod={filters.compare === CONST.SEARCH.COMPARE.PREVIOUS_PERIOD}
+                                    queryJSON={queryJSONForSearch}
+                                    isLoading={isLoading}
+                                    onRowPress={openDetails}
+                                />
+                            ))
+                        ) : (
+                            <View style={cardPaddingBottom}>
+                                <SearchChartView
+                                    queryJSON={queryJSON}
+                                    view={view}
+                                    groupBy={groupBy}
+                                    data={data}
+                                    metric={chart.metric}
+                                    countDimension={countDimension}
+                                    isLoading={isLoading}
+                                    shouldDrillDownOnPress={supportsDrillIn && (!!openDetails || !!queryJSONForSearch)}
+                                    drillDownQueryJSON={queryJSONForSearch}
+                                    comparison={comparison}
+                                    shouldShowRunningTotal={shouldShowRunningTotal}
+                                    stages={stackStages}
+                                    chartContainerStyle={cardPaddingHorizontal}
+                                    dateFilterKey={chart.dateFilterKey}
+                                    trackedFrom={trackedFrom}
+                                    shouldNameAveragePeriod={chart.shouldNameAveragePeriod}
+                                    today={today}
+                                    shouldShowSinglePointAsBar
+                                    shouldShowGroupLabels={isTimeGrouped}
+                                    onGroupPress={openDetails}
+                                    tooltipFooter={openDetails ? <Text style={[styles.chartTooltipText, styles.link, styles.mt2]}>{translate('insightsPage.viewDetails')}</Text> : undefined}
+                                    renderDetails={
+                                        shouldShowTable
+                                            ? ({rows, formatValue}) => (
+                                                  <InsightsDataTable
+                                                      rows={rows}
+                                                      formatValue={formatValue}
+                                                      isLoading={isLoading}
+                                                      skeletonRowCount={groupBy === CONST.SEARCH.GROUP_BY.WORKFLOW_STAGE ? Object.keys(CONST.SEARCH.WORKFLOW_STAGES).length : undefined}
+                                                      onRowPress={openDetails}
+                                                  />
+                                              )
+                                            : undefined
+                                    }
+                                />
+                            </View>
+                        ))}
+                </Animated.View>
+                {(state === INSIGHTS_CHART_STATE.READY || state === INSIGHTS_CHART_STATE.EMPTY) && (
+                    <>
+                        {isTimeGrouped && !!trackedFrom && doesRangeStartBeforeTracking(filters, trackedFrom) && <InsightsTrackedFromNote trackedFrom={trackedFrom} />}
+                        {notes}
+                    </>
+                )}
+            </WidgetContainer>
+        </ChartCaptureContext.Provider>
     );
 }
 
