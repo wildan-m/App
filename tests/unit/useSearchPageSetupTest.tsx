@@ -69,6 +69,7 @@ jest.mock('@libs/actions/Search', () => ({
     markPageRequestedSearch: (...args: unknown[]) => mockMarkPageRequestedSearch(...args),
     clearPageRequestedSearch: () => mockClearPageRequestedSearch(),
     isFirstPageSearchInFlight: () => false,
+    wasSearchedThisSession: () => false,
 }));
 
 jest.mock('@libs/actions/ReportNavigation', () => ({

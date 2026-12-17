@@ -1510,6 +1510,14 @@ function isFirstPageSearchInFlight(queryJSON: Readonly<SearchQueryJSON>, shouldC
     return !isMissingTotals && !hasDifferentFooterTotal && !hasDifferentTripRooms;
 }
 
+// Queries searched since the app started. An error on one of them came from a request of this session, not one an earlier session left behind.
+const searchedHashesThisSession = new Set<number>();
+
+/** Whether this query was searched since the app started, by any caller */
+function wasSearchedThisSession(hash: number) {
+    return searchedHashesThisSession.has(hash);
+}
+
 // Search mounts only after the page's request has finished, so the map above no longer holds it.
 // One slot, not a set: a new query replaces the old token, so a token left behind by an abandoned query cannot skip a later refresh of it.
 let pageRequestedSearch: {hash: number; shouldCalculateTotals: boolean} | undefined;
@@ -1782,6 +1790,7 @@ function search({
         isSent: false,
     };
     inFlightSearchRequests.set(dedupeKey, inFlightRequestState);
+    searchedHashesThisSession.add(queryJSON.hash);
     trackSearchSnapshotAccess([queryJSON.hash]);
 
     if (shouldUpdateLastSearchParams) {
@@ -3422,6 +3431,7 @@ export {
     markPageRequestedSearch,
     isFirstPageSearchInFlight,
     consumePageRequestedSearch,
+    wasSearchedThisSession,
     hasInFlightSearch,
     waitForInFlightSearch,
     clearPageRequestedSearch,

@@ -2,7 +2,7 @@ import {useSearchQueryContext, useSearchResultsContext, useSearchSelectionAction
 import type {SearchQueryJSON} from '@components/Search/types';
 
 import {saveLastSearchParams} from '@libs/actions/ReportNavigation';
-import {clearPageRequestedSearch, isFirstPageSearchInFlight, markPageRequestedSearch, openSearch, search} from '@libs/actions/Search';
+import {clearPageRequestedSearch, isFirstPageSearchInFlight, markPageRequestedSearch, openSearch, search, wasSearchedThisSession} from '@libs/actions/Search';
 import isSearchTopmostFullScreenRoute from '@libs/Navigation/helpers/isSearchTopmostFullScreenRoute';
 import navigationRef from '@libs/Navigation/navigationRef';
 import {hasPendingSearchWrite} from '@libs/pendingSearchWrite';
@@ -230,8 +230,9 @@ function useSearchPageSetup(queryJSON: Readonly<SearchQueryJSON> | undefined) {
     useFocusEffect(requestSearchPageData);
 
     // Drop an error this page inherited rather than produced, so the effect above can request the query again.
+    // Search requests a cached query itself when it mounts, so an error from that request is this session's too and stays on screen.
     useEffect(() => {
-        if (isLoadingApp || !hasErrorToClear || hash === undefined || requestedHashesRef.current.has(hash)) {
+        if (isLoadingApp || !hasErrorToClear || hash === undefined || requestedHashesRef.current.has(hash) || wasSearchedThisSession(hash)) {
             return;
         }
         requestedHashesRef.current.add(hash);
