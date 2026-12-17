@@ -1476,6 +1476,8 @@ const translations = {
         explainChart: (chartTitle: string) => `Explain ${chartTitle}`,
         // @context Screen reader label of a chart's three-dots menu button. chartTitle is the chart's name, such as "Top merchants".
         moreForChart: (chartTitle: string) => `More options for ${chartTitle}`,
+        // @context Menu action that copies a PNG image of one Insights chart to the clipboard.
+        copyChartAsImage: 'Copy chart as image',
         viewDetails: 'View details',
         viewAll: 'View all',
         topExpenses: 'Top expenses',

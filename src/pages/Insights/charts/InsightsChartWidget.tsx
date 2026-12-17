@@ -20,8 +20,11 @@ import useLocalize from '@hooks/useLocalize';
 import useTheme from '@hooks/useTheme';
 import useThemeStyles from '@hooks/useThemeStyles';
 
+import {getErrorMessage} from '@libs/ErrorUtils';
 import getSearchTimeGroupingDateKey from '@libs/getSearchTimeGroupingDateKey';
+import Growl from '@libs/Growl';
 import localFileDownload from '@libs/localFileDownload';
+import Log from '@libs/Log';
 import Navigation from '@libs/Navigation/Navigation';
 import {INSIGHTS_CHART_STATE} from '@libs/resolveInsightsChartData';
 import {buildSearchQueryJSON, getDateFilterRange} from '@libs/SearchQueryUtils';
@@ -29,9 +32,11 @@ import {buildSearchQueryJSON, getDateFilterRange} from '@libs/SearchQueryUtils';
 import InsightsExplainButton from '@pages/Insights/ai/InsightsExplainButton';
 import buildInsightsChartCSV from '@pages/Insights/buildInsightsChartCSV';
 import InsightsGroupByDropdown from '@pages/Insights/controls/InsightsGroupByDropdown';
+import copyInsightsChartImage, {canCopyInsightsChartImage} from '@pages/Insights/copyInsightsChartImage';
 import type {InsightsChartSpec, InsightsChartStage, InsightsViolationStage} from '@pages/Insights/dashboardSpecs';
 import INSIGHTS_DASHBOARD_SPECS, {getChartViewForComparison, isStackedChart} from '@pages/Insights/dashboardSpecs';
 import {getInsightsDetailsItemParams} from '@pages/Insights/details/insightsDetailsItem';
+import type {InsightsCaptureRef} from '@pages/Insights/exportInsightsDashboard/types';
 import getInsightsLastDay from '@pages/Insights/getInsightsLastDay';
 import {buildExclusionsFilterQuery} from '@pages/Insights/insightsExclusions';
 import type {InsightsFilters} from '@pages/Insights/insightsFilters';
@@ -48,11 +53,12 @@ import ROUTES from '@src/ROUTES';
 import type {InsightsDashboardID, InsightsScope, SearchResults} from '@src/types/onyx';
 import type {InsightsHeadlineSummary} from '@src/types/onyx/InsightsDashboard';
 import getEmptyArray from '@src/types/utils/getEmptyArray';
+import viewRef from '@src/types/utils/viewRef';
 
 import type {OnyxEntry} from 'react-native-onyx';
 import type {NonEmptyTuple} from 'type-fest';
 
-import React from 'react';
+import React, {useRef} from 'react';
 import {View} from 'react-native';
 import Animated, {FadeIn} from 'react-native-reanimated';
 
@@ -185,7 +191,7 @@ function InsightsChartWidget({
     const theme = useTheme();
     const {translate} = useLocalize();
     const {cardPaddingHorizontal, cardPaddingBottom} = useLayoutSpacing();
-    const icons = useMemoizedLazyExpensifyIcons(['Expand', 'Table', 'EyeDisabled']);
+    const icons = useMemoizedLazyExpensifyIcons(['Expand', 'Table', 'Copy', 'EyeDisabled']);
     const {getCurrencyDecimals} = useCurrencyListActions();
     const controls: React.ReactNode[] = [];
     const notes: React.ReactNode[] = [];
@@ -197,6 +203,7 @@ function InsightsChartWidget({
         }
     }
 
+    const chartCaptureRef: InsightsCaptureRef = useRef(null);
     const savedExcludedItemKeys = useInsightsExclusions(chart.graphKey);
     const rankedItems = chart.rankedItems;
     const excludedItemKeys = rankedItems ? savedExcludedItemKeys : getEmptyArray<string>();
@@ -251,6 +258,15 @@ function InsightsChartWidget({
             stages: stackStages,
         });
         localFileDownload(`Expensify-${chart.graphKey}.csv`, content, translate);
+    };
+
+    const copyChartAsImage = () => {
+        copyInsightsChartImage({captureRef: chartCaptureRef, backgroundColor: theme.appBG})
+            .then(() => Growl.success({bodyText: translate('common.copied'), position: CONST.GROWL.POSITION.BOTTOM_RIGHT}))
+            .catch((error: unknown) => {
+                Log.warn('[Insights] Could not copy chart image', {error: getErrorMessage(error)});
+                Growl.error({bodyText: translate('common.genericErrorMessage'), position: CONST.GROWL.POSITION.BOTTOM_RIGHT});
+            });
     };
 
     const openDetails =
@@ -322,6 +338,16 @@ function InsightsChartWidget({
             icon: icons.Table,
             onSelected: downloadCSV,
         });
+        if (canCopyInsightsChartImage()) {
+            menuActions.push({
+                text: translate('insightsPage.copyChartAsImage'),
+                sentryLabel: CONST.SENTRY_LABEL.INSIGHTS.CHART_MENU_COPY_IMAGE,
+                icon: icons.Copy,
+                onSelected: copyChartAsImage,
+                // Safari only allows the clipboard write inside the press gesture, so the copy cannot wait for the popover to hide
+                shouldCallAfterModalHide: false,
+            });
+        }
     }
 
     const canUseMenuActions = !!queryJSON && (state === INSIGHTS_CHART_STATE.READY || (isLoading && canOpenOnSpend));
@@ -355,7 +381,7 @@ function InsightsChartWidget({
                 size={CONST.BUTTON_SIZE.SMALL}
                 testID={`insightsChartMenu-${chart.graphKey}`}
                 sentryLabel={CONST.SENTRY_LABEL.INSIGHTS.CHART_MENU}
-                menuItems={shownMenuActions.map((action) => ({...action, shouldCallAfterModalHide: true}))}
+                menuItems={shownMenuActions.map((action) => ({shouldCallAfterModalHide: true, ...action}))}
                 accessibilityLabel={chartMenuAccessibilityLabel}
             />
         );
@@ -371,6 +397,7 @@ function InsightsChartWidget({
 
     return (
         <WidgetContainer
+            ref={viewRef(chartCaptureRef)}
             title={translate(chart.titleKey)}
             titleContent={
                 shownViolationStage || exclusionsNote ? (

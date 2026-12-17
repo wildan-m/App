@@ -34,6 +34,9 @@ type InsightsChartMenuAction = {
     icon: IconAsset;
     sentryLabel: SentryLabel;
     onSelected: () => void;
+
+    /** Whether WidgetHeaderMenu defers the action until its popover has hidden. Defaults to true; the clipboard action opts out to stay inside the press gesture. */
+    shouldCallAfterModalHide?: boolean;
 };
 
 type InsightsChartMenuProps = {

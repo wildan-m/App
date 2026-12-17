@@ -2,7 +2,7 @@ import useLayoutSpacing from '@hooks/useLayoutSpacing';
 import useTheme from '@hooks/useTheme';
 import useThemeStyles from '@hooks/useThemeStyles';
 
-import type {ReactNode} from 'react';
+import type {ComponentRef, ReactNode, Ref} from 'react';
 import type {StyleProp, ViewStyle} from 'react-native';
 
 import React from 'react';
@@ -22,15 +22,21 @@ type WidgetContainerProps = {
 
     containerStyles?: StyleProp<ViewStyle>;
     titleRightContent?: ReactNode;
+
+    /** Ref to the card's root view, used to capture the card as an image */
+    ref?: Ref<ComponentRef<typeof View>>;
 };
 
-function WidgetContainer({children, title, titleContent, containerStyles, titleRightContent}: WidgetContainerProps) {
+function WidgetContainer({children, title, titleContent, containerStyles, titleRightContent, ref}: WidgetContainerProps) {
     const styles = useThemeStyles();
     const theme = useTheme();
     const {values} = useLayoutSpacing();
 
     return (
-        <View style={[styles.widgetContainer, containerStyles]}>
+        <View
+            ref={ref}
+            style={[styles.widgetContainer, containerStyles]}
+        >
             <View style={styles.getWidgetContainerHeaderStyle(values.cardPadding)}>
                 <View style={[styles.flexShrink1, styles.flexGrow1, styles.gap2]}>
                     {titleContent ?? (!!title && <Text style={styles.getWidgetContainerTitleStyle(theme.text)}>{title}</Text>)}
