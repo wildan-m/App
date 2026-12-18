@@ -1,5 +1,9 @@
 import type {YKey} from '@components/HTMLEngineProvider/HTMLRenderers/VictoryChartRenderer/types';
-import {getVictoryBarInteractionGeometry, isCursorInVerticalBar} from '@components/HTMLEngineProvider/HTMLRenderers/VictoryChartRenderer/utils/getVictoryBarInteractionGeometry';
+import {
+    getVictoryBarInteractionGeometry,
+    isCursorInHorizontalBar,
+    isCursorInVerticalBar,
+} from '@components/HTMLEngineProvider/HTMLRenderers/VictoryChartRenderer/utils/getVictoryBarInteractionGeometry';
 
 import type {ChartBounds, PointsArray} from 'victory-native';
 
@@ -97,6 +101,51 @@ describe('getVictoryBarInteractionGeometry', () => {
         expect(secondGeometry?.x).toBe(115);
         expect(firstGeometry?.width).toBe(20);
         expect(secondGeometry?.width).toBe(20);
+    });
+
+    it('lays horizontal grouped bars out along the vertical axis like HorizontalBarGroup', () => {
+        // Given a horizontal chart whose single-bar group is drawn 20px thick with a 30px offset, at a category centered at y=150
+        const yKeys = ['y0'] as YKey[];
+        const group = {yKeys, index: 0, barWidth: 20, offsetAttribute: '30'};
+
+        // When the hit-test geometry is computed for a bar ending at x=250
+        const geometry = getVictoryBarInteractionGeometry(buildPoint(250, 150), chartBounds, 2, {group}, 1, true);
+
+        // Then the hit area ends where the bar ends and spans the 20px band centered on the category, as victory-native draws it
+        expect(geometry?.x).toBe(250);
+        expect(geometry?.y).toBe(140);
+        expect(geometry?.width).toBe(20);
+    });
+
+    it('derives horizontal grouped bar thickness from the chart height', () => {
+        // Given a horizontal chart with two categories and no explicit bar width
+        const yKeys = ['y0'] as YKey[];
+
+        // When the hit-test geometry is computed
+        const geometry = getVictoryBarInteractionGeometry(buildPoint(250, 75), chartBounds, 2, {group: {yKeys, index: 0}}, 1, true);
+
+        // Then the thickness comes from the 300px vertical span (0.75 * 300 / 2 groups * 0.7 after inner padding), not the 400px width
+        expect(geometry?.width).toBeCloseTo(78.75);
+        // and the bar starts at the top of its 112.5px group band, where victory-native draws the first bar of a group
+        expect(geometry?.y).toBeCloseTo(75 - 112.5 / 2);
+    });
+
+    it('skips standalone bars in horizontal charts because they are only drawn through groups', () => {
+        // Given a horizontal chart bar that is not inside a group
+        // When the hit-test geometry is computed
+        const geometry = getVictoryBarInteractionGeometry(buildPoint(250, 75), chartBounds, 2, {barWidth: 20}, 1, true);
+
+        // Then there is no hit area for it
+        expect(geometry).toBeUndefined();
+    });
+
+    it('hit-tests horizontal bars between the value baseline and the bar end', () => {
+        // Given a horizontal bar whose top edge is at y=140, 20px thick, ending at x=250 with the zero baseline at x=50
+        // When the cursor is inside the bar, past its end, or below it
+        // Then only the cursor inside the bar counts as a hit
+        expect(isCursorInHorizontalBar(200, 150, 250, 140, 20, 50)).toBe(true);
+        expect(isCursorInHorizontalBar(260, 150, 250, 140, 20, 50)).toBe(false);
+        expect(isCursorInHorizontalBar(200, 165, 250, 140, 20, 50)).toBe(false);
     });
 
     it('hit-tests negative bars against the zero baseline instead of the chart bottom', () => {

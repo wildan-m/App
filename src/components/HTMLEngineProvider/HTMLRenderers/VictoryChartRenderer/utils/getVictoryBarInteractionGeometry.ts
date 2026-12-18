@@ -45,11 +45,12 @@ function getGroupedBarGeometry(
     pointCount: number,
     group: BarGroupLayoutConfig,
     pixelScale: number,
+    isHorizontal: boolean,
 ): Pick<BarInteractionGeometry, 'width'> & {centerOffset: number} {
     const groupCount = group.yKeys.length;
-    const boundSize = chartBounds.right - chartBounds.left;
+    const boundSize = isHorizontal ? chartBounds.bottom - chartBounds.top : chartBounds.right - chartBounds.left;
     const barWidth = scalePixels(group.barWidth, pixelScale);
-    const betweenGroupPadding = barWidth ? parseOffset(group.offsetAttribute ?? '', chartBounds, groupCount, barWidth, pointCount, false, pixelScale) : DEFAULT_BETWEEN_GROUP_PADDING;
+    const betweenGroupPadding = barWidth ? parseOffset(group.offsetAttribute ?? '', chartBounds, groupCount, barWidth, pointCount, isHorizontal, pixelScale) : DEFAULT_BETWEEN_GROUP_PADDING;
     const groupWidth = ((1 - betweenGroupPadding) * boundSize) / Math.max(1, pointCount);
     const width = barWidth ?? ((1 - BAR_INNER_PADDING) * groupWidth) / Math.max(1, groupCount);
     const gapWidth = (groupWidth - width * groupCount) / Math.max(1, groupCount - 1);
@@ -61,6 +62,7 @@ function getGroupedBarGeometry(
 /**
  * Returns where a bar is drawn, for hit testing. `barWidth` and the group offset in `seriesConfig` are the raw
  * chart attributes, so `pixelScale` must be the factor the chart is rendered at, as it is for the bars themselves.
+ * For horizontal bars `x` is the end of the bar, `y` is its top edge and `width` is its thickness, matching victory-native's HorizontalBarGroup.
  */
 function getVictoryBarInteractionGeometry(
     point: PointsArray[number],
@@ -68,13 +70,26 @@ function getVictoryBarInteractionGeometry(
     pointCount: number,
     seriesConfig?: BarSeriesLayoutConfig,
     pixelScale = 1,
+    isHorizontal = false,
 ): BarInteractionGeometry | undefined {
     if (typeof point.y !== 'number') {
         return;
     }
 
+    if (isHorizontal) {
+        if (!seriesConfig?.group) {
+            return;
+        }
+        const groupedGeometry = getGroupedBarGeometry(chartBounds, pointCount, seriesConfig.group, pixelScale, true);
+        return {
+            x: point.x,
+            y: point.y + groupedGeometry.centerOffset - groupedGeometry.width / 2,
+            width: groupedGeometry.width,
+        };
+    }
+
     if (seriesConfig?.group) {
-        const groupedGeometry = getGroupedBarGeometry(chartBounds, pointCount, seriesConfig.group, pixelScale);
+        const groupedGeometry = getGroupedBarGeometry(chartBounds, pointCount, seriesConfig.group, pixelScale, false);
         return {
             x: point.x + groupedGeometry.centerOffset,
             y: point.y,
@@ -104,5 +119,18 @@ function isCursorInVerticalBar(cursorX: number, cursorY: number, targetX: number
     return cursorX >= barLeft && cursorX <= barRight && cursorY >= barTop && cursorY <= barBottom;
 }
 
-export {getVictoryBarInteractionGeometry, isCursorInVerticalBar};
+function isCursorInHorizontalBar(cursorX: number, cursorY: number, targetX: number, barTop: number, thickness: number, xZero: number): boolean {
+    'worklet';
+
+    if (thickness <= 0) {
+        return false;
+    }
+
+    const barLeft = Math.min(targetX, xZero);
+    const barRight = Math.max(targetX, xZero);
+
+    return cursorX >= barLeft && cursorX <= barRight && cursorY >= barTop && cursorY <= barTop + thickness;
+}
+
+export {getVictoryBarInteractionGeometry, isCursorInVerticalBar, isCursorInHorizontalBar};
 export type {BarSeriesLayoutConfig};

@@ -85,6 +85,24 @@ describe('victorySeriesParser', () => {
         });
     });
 
+    it('keys horizontal metadata by the category index the chart row stores', () => {
+        // Given a horizontal chart, where string categories are stored in the row as their category index
+        const node = createNode('victorybar', {data: "[{x: 'Food', y: 10, label: 'Food', currency: 'USD'}, {x: 'Travel', y: 20, label: 'Travel', currency: 'USD'}]"});
+        const rootResult = {isHorizontal: true, categories: ['Food', 'Travel']} as Parameters<typeof parseVictorySeriesNode>[2];
+
+        // When the series is parsed
+        const result = parseVictorySeriesNode(node, null, rootResult);
+
+        // Then the metadata is keyed by the same x as the row, so bar interactions can find the tooltip label
+        expect(Object.keys(result.data ?? {})).toEqual(['0', '1']);
+        expect(result.pointMetadata).toEqual({
+            y0: {
+                'string:0': {label: 'Food', currency: 'USD'},
+                'string:1': {label: 'Travel', currency: 'USD'},
+            },
+        });
+    });
+
     it('keeps metadata for separate series with the same x value', () => {
         const firstNode = createNode('victorybar', {data: "[{x: 1, y: 10, label: 'Current Jan'}]"});
         const secondNode = createNode('victorybar', {data: "[{x: 1, y: 20, label: 'Prior Jan'}]"});
