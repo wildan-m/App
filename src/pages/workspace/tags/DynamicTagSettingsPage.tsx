@@ -1,8 +1,6 @@
 import HeaderWithBackButtonAndTitle from '@components/Header/composed/HeaderWithBackButtonAndTitle';
-import Icon from '@components/Icon';
 import MenuItem from '@components/MenuItem';
 import MenuItemAction from '@components/MenuItem/presets/MenuItemAction';
-import MenuItemField from '@components/MenuItem/presets/MenuItemField';
 import {ModalActions} from '@components/Modal/Global/ModalContext';
 import OfflineWithFeedback from '@components/OfflineWithFeedback';
 import ScreenWrapper from '@components/ScreenWrapper';
@@ -21,9 +19,9 @@ import usePolicyData from '@hooks/usePolicyData';
 import usePolicyFeatureWriteAccess from '@hooks/usePolicyFeatureWriteAccess';
 import useReviewWorkspaceSettingsTaskCompletion from '@hooks/useReviewWorkspaceSettingsTaskCompletion';
 import useScreenBoundDynamicRoute from '@hooks/useScreenBoundDynamicRoute';
-import useTheme from '@hooks/useTheme';
 import useThemeStyles from '@hooks/useThemeStyles';
 
+import {renameTagInline, updateTagGLCodeInline} from '@libs/actions/Policy/InlineEdit';
 import {getLatestErrorMessageField} from '@libs/ErrorUtils';
 import Navigation from '@libs/Navigation/Navigation';
 import type {PlatformStackScreenProps} from '@libs/Navigation/PlatformStackNavigation/types';
@@ -42,15 +40,16 @@ import {
     isMultiLevelTags as isMultiLevelTagsPolicyUtils,
     tryNavigateToControlPolicyUpgrade,
 } from '@libs/PolicyUtils';
+import StringUtils from '@libs/StringUtils';
 
 import type {SettingsNavigatorParamList} from '@navigation/types';
 
 import NotFoundPage from '@pages/ErrorPage/NotFoundPage';
 import AccessOrNotFoundWrapper from '@pages/workspace/AccessOrNotFoundWrapper';
+import InlineApproverField from '@pages/workspace/inlineFields/InlineApproverField';
+import InlineTextField from '@pages/workspace/inlineFields/InlineTextField';
 
-import variables from '@styles/variables';
-
-import {clearPolicyTagErrors, deletePolicyTags, setWorkspaceTagEnabled} from '@userActions/Policy/Tag';
+import {clearPolicyTagErrors, deletePolicyTags, setPolicyTagApprover, setWorkspaceTagEnabled} from '@userActions/Policy/Tag';
 
 import CONST from '@src/CONST';
 import ROUTES, {DYNAMIC_ROUTES} from '@src/ROUTES';
@@ -67,7 +66,6 @@ function DynamicTagSettingsPage({route, navigation}: DynamicTagSettingsPageProps
     const {policyID, tagName, parentTagsFilter} = route.params;
     const orderWeight = Number(route.params.orderWeight);
     const styles = useThemeStyles();
-    const theme = useTheme();
     const {translate, formatPhoneNumber} = useLocalize();
     const {isBetaEnabledOrUnknown} = usePermissions();
     const isVendorMatchingBetaEnabled = isBetaEnabledOrUnknown(CONST.BETAS.VENDOR_MATCHING);
@@ -79,7 +77,7 @@ function DynamicTagSettingsPage({route, navigation}: DynamicTagSettingsPageProps
     const policyTag = getTagListByOrderWeight(policyTags, orderWeight);
     const {environmentURL} = useEnvironment();
     const hasAccountingConnections = hasAccountingConnectionsPolicyUtils(policy);
-    const expensifyIcons = useMemoizedLazyExpensifyIcons(['Lock', 'Trashcan']);
+    const expensifyIcons = useMemoizedLazyExpensifyIcons(['Trashcan']);
     const isQuickSettingsFlow = route.name === SCREENS.SETTINGS_TAGS.DYNAMIC_SETTINGS_TAG_SETTINGS;
     const backPath = useDynamicBackPath(DYNAMIC_ROUTES.SETTINGS_TAG_SETTINGS.path);
     const buildDynamicRoute = useScreenBoundDynamicRoute();
@@ -123,32 +121,14 @@ function DynamicTagSettingsPage({route, navigation}: DynamicTagSettingsPageProps
         );
     };
 
-    const navigateToEditTag = () => {
+    const navigateToGLCodeUpgrade = () => {
         Navigation.navigate(
-            isQuickSettingsFlow
-                ? buildDynamicRoute(DYNAMIC_ROUTES.SETTINGS_TAG_EDIT.getRoute(orderWeight, currentPolicyTag.name))
-                : buildDynamicRoute(DYNAMIC_ROUTES.WORKSPACE_TAG_EDIT.path),
+            ROUTES.WORKSPACE_UPGRADE.getRoute(
+                policyID,
+                CONST.UPGRADE_FEATURE_INTRO_MAPPING.glCodes.alias,
+                isQuickSettingsFlow ? buildDynamicRoute(DYNAMIC_ROUTES.SETTINGS_TAG_GL_CODE.getRoute(orderWeight, tagName)) : buildDynamicRoute(DYNAMIC_ROUTES.WORKSPACE_TAG_GL_CODE.path),
+            ),
         );
-    };
-
-    const navigateToEditGlCode = () => {
-        const glCodeRoute = isQuickSettingsFlow
-            ? buildDynamicRoute(DYNAMIC_ROUTES.SETTINGS_TAG_GL_CODE.getRoute(orderWeight, currentPolicyTag.name))
-            : buildDynamicRoute(DYNAMIC_ROUTES.WORKSPACE_TAG_GL_CODE.path);
-
-        if (!isControlPolicy(policy)) {
-            Navigation.navigate(
-                ROUTES.WORKSPACE_UPGRADE.getRoute(
-                    policyID,
-                    CONST.UPGRADE_FEATURE_INTRO_MAPPING.glCodes.alias,
-                    isQuickSettingsFlow
-                        ? buildDynamicRoute(DYNAMIC_ROUTES.SETTINGS_TAG_GL_CODE.getRoute(orderWeight, tagName))
-                        : buildDynamicRoute(DYNAMIC_ROUTES.WORKSPACE_TAG_GL_CODE.path),
-                ),
-            );
-            return;
-        }
-        Navigation.navigate(glCodeRoute);
     };
 
     const navigateToEditTagApprover = () => {
@@ -184,7 +164,7 @@ function DynamicTagSettingsPage({route, navigation}: DynamicTagSettingsPageProps
                     onBackButtonPress={() => Navigation.goBack(isQuickSettingsFlow ? backPath : undefined)}
                 />
 
-                <ScrollView>
+                <ScrollView keyboardShouldPersistTaps="handled">
                     {!hasDependentTags && (
                         <OfflineWithFeedback
                             errors={getLatestErrorMessageField(currentPolicyTag)}
@@ -213,44 +193,59 @@ function DynamicTagSettingsPage({route, navigation}: DynamicTagSettingsPageProps
                             </View>
                         </OfflineWithFeedback>
                     )}
-                    <OfflineWithFeedback pendingAction={currentPolicyTag.pendingFields?.name}>
-                        <MenuItemField
-                            sentryLabel={CONST.SENTRY_LABEL.WORKSPACE.TAGS.SETTINGS_NAME}
-                            name={translate(`common.name`)}
-                            onPress={canWriteTags && !hasDependentTags ? navigateToEditTag : undefined}
-                            value={cleanedTagName}
-                        />
-                    </OfflineWithFeedback>
-                    <OfflineWithFeedback pendingAction={currentPolicyTag.pendingFields?.['GL Code']}>
-                        <MenuItemField
-                            sentryLabel={CONST.SENTRY_LABEL.WORKSPACE.TAGS.SETTINGS_GL_CODE}
-                            name={translate(`workspace.tags.glCode`)}
-                            value={currentPolicyTag?.['GL Code']}
-                            onPress={canWriteTags && !hasAccountingConnections ? navigateToEditGlCode : undefined}
-                        >
-                            {canWriteTags && hasAccountingConnections && (
-                                <Icon
-                                    src={expensifyIcons.Lock}
-                                    fill={theme.icon}
-                                    width={variables.iconSizeNormal}
-                                    height={variables.iconSizeNormal}
-                                />
-                            )}
-                        </MenuItemField>
-                    </OfflineWithFeedback>
+                    <InlineTextField
+                        label={translate('common.name')}
+                        value={cleanedTagName}
+                        canEdit={canWriteTags && !hasDependentTags}
+                        onSave={(newName) =>
+                            renameTagInline(translate, policyData, currentPolicyTag.name, newName, isVendorMatchingBetaEnabled, getReviewWorkspaceSettingsTaskCompletion(), orderWeight)
+                        }
+                        sanitizeValue={StringUtils.sanitizeName}
+                        pendingAction={currentPolicyTag.pendingFields?.name}
+                        sentryLabel={CONST.SENTRY_LABEL.WORKSPACE.TAGS.SETTINGS_NAME}
+                    />
+                    <InlineTextField
+                        label={translate('workspace.tags.glCode')}
+                        value={currentPolicyTag['GL Code'] ?? ''}
+                        canEdit={canWriteTags && !hasAccountingConnections}
+                        isLocked={canWriteTags && hasAccountingConnections}
+                        onSave={(newGLCode) =>
+                            updateTagGLCodeInline({
+                                translate,
+                                policyID,
+                                tagName: currentPolicyTag.name,
+                                orderWeight,
+                                currentGLCode: currentPolicyTag['GL Code'],
+                                newGLCode,
+                                policyTags,
+                                parentTagsFilter,
+                            })
+                        }
+                        onPress={isControlPolicy(policy) ? undefined : navigateToGLCodeUpgrade}
+                        pendingAction={currentPolicyTag.pendingFields?.['GL Code']}
+                        sentryLabel={CONST.SENTRY_LABEL.WORKSPACE.TAGS.SETTINGS_GL_CODE}
+                    />
 
                     {arePolicyRulesEnabled(policy, policyData.categories) && !isMultiLevelTags && (
                         <>
                             <View style={[styles.mh5, styles.mv3, styles.pt3, styles.borderTop]}>
                                 <Text style={[styles.textNormal, styles.textStrong, styles.mv3]}>{translate('workspace.tags.tagRules')}</Text>
                             </View>
-                            <MenuItemField
-                                sentryLabel={CONST.SENTRY_LABEL.WORKSPACE.TAGS.SETTINGS_APPROVER}
-                                name={translate(`workspace.tags.approverDescription`)}
-                                value={approverText}
-                                onPress={canWriteTags ? navigateToEditTagApprover : undefined}
-                                isDisabled={approverDisabled}
-                            />
+                            {!!policy && (
+                                <InlineApproverField
+                                    policy={policy}
+                                    label={translate('workspace.tags.approverDescription')}
+                                    approver={tagApprover}
+                                    approverText={approverText}
+                                    canEdit={canWriteTags}
+                                    isDisabled={approverDisabled}
+                                    shouldOpenInDropdown={isControlPolicy(policy)}
+                                    onOpenPage={navigateToEditTagApprover}
+                                    onSelectApprover={(login) => setPolicyTagApprover(policy, currentPolicyTag.name, login)}
+                                    sentryLabel={CONST.SENTRY_LABEL.WORKSPACE.TAGS.SETTINGS_APPROVER}
+                                    backButtonSentryLabel={CONST.SENTRY_LABEL.WORKSPACE.TAGS.SETTINGS_APPROVER_DROPDOWN_BACK_BUTTON}
+                                />
+                            )}
                             {approverDisabled && (
                                 <MenuItem.HelpTextHTML>
                                     {Parser.replace(translate('workspace.rules.categoryRules.enableWorkflows', `${environmentURL}/${ROUTES.WORKSPACE_MORE_FEATURES.getRoute(policyID)}`))}

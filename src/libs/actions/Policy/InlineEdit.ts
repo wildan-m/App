@@ -1,6 +1,6 @@
 /**
- * Validate-and-delegate helpers for inline edits on workspace settings tables.
- * Table pages call these instead of the canonical Policy/Card actions so sanitization
+ * Validate-and-delegate helpers for inline edits on workspace settings tables and detail pages.
+ * Pages call these instead of the canonical Policy/Card actions so sanitization
  * and no-op checks stay in one place. Persistence and rollback stay in those actions.
  */
 import type {LocalizedTranslate} from '@components/LocaleContextProvider';
@@ -18,6 +18,7 @@ import {
 import {getCategoryNameError, getCategoryNameErrorMessage, getDecodedCategoryName} from '@libs/CategoryUtils';
 import {convertToBackendAmount} from '@libs/CurrencyUtils';
 import DistanceRequestUtils from '@libs/DistanceRequestUtils';
+import Parser from '@libs/Parser';
 import {
     getDistanceRateNameError,
     getDistanceRateNameErrorMessage,
@@ -27,16 +28,19 @@ import {
     validateTaxClaimableValue,
 } from '@libs/PolicyDistanceRatesUtils';
 import {getPerDiemAmountError, getPerDiemAmountErrorMessage, getPerDiemNameError, getPerDiemNameErrorMessage} from '@libs/PolicyPerDiemUtils';
-import {areRateAmountsEqual, getCleanedTagName, getTagList} from '@libs/PolicyUtils';
+import {areRateAmountsEqual, getCleanedTagName, getDistanceRateCustomUnit, getTagListByOrderWeight, isTaxCodeCustomized} from '@libs/PolicyUtils';
+import {getParsedComment} from '@libs/ReportUtils';
 import StringUtils from '@libs/StringUtils';
 import {getTagNameError, getTagNameErrorMessage} from '@libs/TagUtils';
+import {containsHtmlTag} from '@libs/ValidationUtils';
 
 import {updateExpensifyCardLimit, updateExpensifyCardLimitType, updateExpensifyCardTitle} from '@userActions/Card';
 import {updateCompanyCardName} from '@userActions/CompanyCards';
 import type {OnboardingTaskCompletionOnyxData} from '@userActions/Task';
+import {renamePolicyTax, setPolicyTaxCode, updatePolicyTaxValue, validateTaxCode, validateTaxName, validateTaxValue} from '@userActions/TaxRate';
 
 import CONST from '@src/CONST';
-import type {Card, Policy} from '@src/types/onyx';
+import type {Card, Policy, PolicyCategories, PolicyTagLists} from '@src/types/onyx';
 import type {CardLimitType} from '@src/types/onyx/Card';
 import type {CompanyCardFeedWithNumber} from '@src/types/onyx/CardFeeds';
 import type {CustomUnit, Rate} from '@src/types/onyx/Policy';
@@ -44,11 +48,11 @@ import type {CustomUnit, Rate} from '@src/types/onyx/Policy';
 import type {OnyxEntry} from 'react-native-onyx';
 import type {ValueOf} from 'type-fest';
 
-import {renamePolicyCategory} from './Category';
+import {renamePolicyCategory, setPolicyCategoryGLCode, setPolicyCategoryPayrollCode, setWorkspaceCategoryDescriptionHint} from './Category';
 import {updateDistanceTaxClaimableValue, updatePolicyDistanceRateName, updatePolicyDistanceRateValue} from './DistanceRate';
 import {updateWorkspaceMembersRole} from './Member';
 import {editPerDiemRateAmount, editPerDiemRateDestination, editPerDiemRateSubrate} from './PerDiem';
-import {renamePolicyTag} from './Tag';
+import {renamePolicyTag, setPolicyTagGLCode} from './Tag';
 
 function renameCategoryInline(
     translate: LocalizedTranslate,
@@ -80,10 +84,11 @@ function renameTagInline(
     newName: string,
     isVendorMatchingBetaEnabled: boolean | undefined,
     reviewWorkspaceSettingsTaskData: OnboardingTaskCompletionOnyxData = {},
+    orderWeight = 0,
 ): string | undefined {
     const sanitized = StringUtils.sanitizeName(newName);
     const currentDisplayName = getCleanedTagName(oldName);
-    const {tags} = getTagList(policyData.tags, 0);
+    const {tags} = getTagListByOrderWeight(policyData.tags, orderWeight);
 
     if (sanitized === currentDisplayName) {
         return;
@@ -94,7 +99,175 @@ function renameTagInline(
         return getTagNameErrorMessage(translate, tagError, newName);
     }
 
-    renamePolicyTag(policyData, {oldName, newName: sanitized}, 0, isVendorMatchingBetaEnabled, reviewWorkspaceSettingsTaskData);
+    renamePolicyTag(policyData, {oldName, newName: sanitized}, orderWeight, isVendorMatchingBetaEnabled, reviewWorkspaceSettingsTaskData);
+}
+
+/** The error for a GL or payroll code edited outside its form, checked the way the form checks it, or `undefined` when the code can be saved. */
+function getAccountingCodeError(translate: LocalizedTranslate, code: string): string | undefined {
+    if (containsHtmlTag(code)) {
+        return translate('common.error.invalidCharacter');
+    }
+    if (code.length > CONST.MAX_LENGTH_256) {
+        return translate('common.error.characterLimitExceedCounter', code.length, CONST.MAX_LENGTH_256);
+    }
+}
+
+function updateCategoryGLCodeInline(translate: LocalizedTranslate, policyID: string, categoryName: string, newGLCode: string, policyCategories: PolicyCategories): string | undefined {
+    const trimmed = newGLCode.trim();
+    if (trimmed === (policyCategories[categoryName]?.['GL Code'] ?? '')) {
+        return;
+    }
+
+    const codeError = getAccountingCodeError(translate, trimmed);
+    if (codeError) {
+        return codeError;
+    }
+
+    setPolicyCategoryGLCode(policyID, categoryName, trimmed, policyCategories);
+}
+
+function updateCategoryPayrollCodeInline(
+    translate: LocalizedTranslate,
+    policyID: string,
+    categoryName: string,
+    newPayrollCode: string,
+    policyCategories: PolicyCategories,
+): string | undefined {
+    const trimmed = newPayrollCode.trim();
+    if (trimmed === (policyCategories[categoryName]?.['Payroll Code'] ?? '')) {
+        return;
+    }
+
+    const codeError = getAccountingCodeError(translate, trimmed);
+    if (codeError) {
+        return codeError;
+    }
+
+    setPolicyCategoryPayrollCode(policyID, categoryName, trimmed, policyCategories);
+}
+
+/** Updates a category's description hint. `newHint` is the markdown the user typed, while the stored hint is HTML. */
+function updateCategoryDescriptionHintInline(
+    translate: LocalizedTranslate,
+    policyID: string,
+    categoryName: string,
+    newHint: string,
+    policyCategories: PolicyCategories,
+    reviewWorkspaceSettingsTaskData: OnboardingTaskCompletionOnyxData = {},
+): string | undefined {
+    const trimmed = newHint.trim();
+    if (trimmed === Parser.htmlToMarkdown(policyCategories[categoryName]?.commentHint ?? '')) {
+        return;
+    }
+
+    if (containsHtmlTag(trimmed)) {
+        return translate('common.error.invalidCharacter');
+    }
+
+    setWorkspaceCategoryDescriptionHint(policyID, categoryName, getParsedComment(trimmed), policyCategories, reviewWorkspaceSettingsTaskData);
+}
+
+type UpdateTagGLCodeInlineParams = {
+    translate: LocalizedTranslate;
+    policyID: string;
+    tagName: string;
+    orderWeight: number;
+    currentGLCode: string | undefined;
+    newGLCode: string;
+    policyTags: OnyxEntry<PolicyTagLists>;
+    parentTagsFilter?: string;
+};
+
+function updateTagGLCodeInline({translate, policyID, tagName, orderWeight, currentGLCode = '', newGLCode, policyTags, parentTagsFilter}: UpdateTagGLCodeInlineParams): string | undefined {
+    const trimmed = newGLCode.trim();
+    if (trimmed === currentGLCode) {
+        return;
+    }
+
+    const codeError = getAccountingCodeError(translate, trimmed);
+    if (codeError) {
+        return codeError;
+    }
+
+    setPolicyTagGLCode({policyID, tagName, tagListIndex: orderWeight, glCode: trimmed, policyTags, parentTagsFilter});
+}
+
+function renameTaxInline(
+    translate: LocalizedTranslate,
+    policy: Policy,
+    taxID: string,
+    newName: string,
+    reviewWorkspaceSettingsTaskData: OnboardingTaskCompletionOnyxData = {},
+): string | undefined {
+    const trimmed = newName.trim();
+    const taxRate = policy.taxRates?.taxes[taxID];
+    if (!taxRate || trimmed === taxRate.name) {
+        return;
+    }
+
+    if (containsHtmlTag(trimmed, true)) {
+        return translate('common.error.invalidCharacter');
+    }
+    const nameError = validateTaxName(policy, {name: trimmed}, translate).name;
+    if (nameError) {
+        return nameError;
+    }
+
+    renamePolicyTax(policy.id, taxID, trimmed, taxRate, reviewWorkspaceSettingsTaskData);
+}
+
+/** Updates a tax rate's value. `newValue` is the percentage the user typed, without the percent sign. */
+function updateTaxValueInline(
+    translate: LocalizedTranslate,
+    policy: Policy,
+    taxID: string,
+    newValue: string,
+    reviewWorkspaceSettingsTaskData: OnboardingTaskCompletionOnyxData = {},
+): string | undefined {
+    const trimmed = newValue.trim();
+    const taxRate = policy.taxRates?.taxes[taxID];
+    if (!taxRate) {
+        return;
+    }
+
+    const valueError = validateTaxValue({value: trimmed}, translate).value;
+    if (valueError) {
+        return valueError;
+    }
+    if (Number(trimmed) === Number(taxRate.value?.replace('%', ''))) {
+        return;
+    }
+
+    updatePolicyTaxValue(policy.id, taxID, Number(trimmed), taxRate, reviewWorkspaceSettingsTaskData);
+}
+
+function updateTaxCodeInline(translate: LocalizedTranslate, policy: Policy, taxID: string, newTaxCode: string): string | undefined {
+    const trimmed = newTaxCode.trim();
+    const taxRate = policy.taxRates?.taxes[taxID];
+    const isCustomized = isTaxCodeCustomized(taxID, policy);
+    // A generated code shows as an empty field, so leaving the field empty keeps it.
+    if (!taxRate || trimmed === (isCustomized ? taxID : '')) {
+        return;
+    }
+
+    if (containsHtmlTag(trimmed)) {
+        return translate('common.error.invalidCharacter');
+    }
+    const codeError = trimmed === taxID ? undefined : validateTaxCode(policy, {taxCode: trimmed}, translate).taxCode;
+    if (codeError) {
+        return codeError;
+    }
+
+    setPolicyTaxCode(
+        policy.id,
+        taxID,
+        trimmed,
+        taxRate,
+        policy.taxRates?.foreignTaxDefault,
+        policy.taxRates?.defaultExternalID,
+        getDistanceRateCustomUnit(policy),
+        policy.rules?.expenseRules,
+    );
 }
 
 function renameCompanyCardInline(
@@ -374,6 +547,13 @@ function updatePerDiemAmountInline(
 export {
     renameCategoryInline,
     renameTagInline,
+    updateCategoryGLCodeInline,
+    updateCategoryPayrollCodeInline,
+    updateCategoryDescriptionHintInline,
+    updateTagGLCodeInline,
+    renameTaxInline,
+    updateTaxValueInline,
+    updateTaxCodeInline,
     renameCompanyCardInline,
     renameExpensifyCardInline,
     renameDistanceRateInline,

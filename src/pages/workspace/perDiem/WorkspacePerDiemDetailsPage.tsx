@@ -1,6 +1,7 @@
+import CurrencyPickerPopover from '@components/CurrencyPickerPopover';
+import DropdownField from '@components/DropdownField';
 import HeaderWithBackButtonAndTitle from '@components/Header/composed/HeaderWithBackButtonAndTitle';
 import MenuItemAction from '@components/MenuItem/presets/MenuItemAction';
-import MenuItemField from '@components/MenuItem/presets/MenuItemField';
 import {ModalActions} from '@components/Modal/Global/ModalContext';
 import ScreenWrapper from '@components/ScreenWrapper';
 import ScrollView from '@components/ScrollView';
@@ -13,16 +14,22 @@ import useOnyx from '@hooks/useOnyx';
 import usePolicyFeatureWriteAccess from '@hooks/usePolicyFeatureWriteAccess';
 import useThemeStyles from '@hooks/useThemeStyles';
 
+import {renamePerDiemDestinationInline, renamePerDiemSubrateInline, updatePerDiemAmountInline} from '@libs/actions/Policy/InlineEdit';
+import {convertToFrontendAmountAsString} from '@libs/CurrencyUtils';
 import Navigation from '@libs/Navigation/Navigation';
 import type {PlatformStackScreenProps} from '@libs/Navigation/PlatformStackNavigation/types';
 import {getAvailablePerDiemRate} from '@libs/PolicyPerDiemUtils';
 import {getPerDiemCustomUnit} from '@libs/PolicyUtils';
+import StringUtils from '@libs/StringUtils';
 
 import type {SettingsNavigatorParamList} from '@navigation/types';
 
 import AccessOrNotFoundWrapper from '@pages/workspace/AccessOrNotFoundWrapper';
+import InlineAmountField from '@pages/workspace/inlineFields/InlineAmountField';
+import InlineFieldWrapper from '@pages/workspace/inlineFields/InlineFieldWrapper';
+import InlineTextField from '@pages/workspace/inlineFields/InlineTextField';
 
-import {deleteWorkspacePerDiemRates} from '@userActions/Policy/PerDiem';
+import {deleteWorkspacePerDiemRates, editPerDiemRateCurrency} from '@userActions/Policy/PerDiem';
 
 import CONST from '@src/CONST';
 import ONYXKEYS from '@src/ONYXKEYS';
@@ -55,6 +62,7 @@ function WorkspacePerDiemDetailsPage({route}: WorkspacePerDiemDetailsPageProps) 
     const selectedRate = deletingRate?.rate ?? availableRate;
     const selectedSubRate = deletingRate?.subRate ?? fetchedSubRate;
     const isDeleting = !!deletingRate;
+    const canEditRate = canWritePerDiem && !isDeleting;
 
     const amountValue = selectedSubRate?.rate ? convertToDisplayStringWithoutCurrency(Number(selectedSubRate.rate)) : undefined;
     const currencyValue = selectedRate?.currency ? `${selectedRate.currency} - ${getCurrencySymbol(selectedRate.currency)}` : undefined;
@@ -95,36 +103,60 @@ function WorkspacePerDiemDetailsPage({route}: WorkspacePerDiemDetailsPageProps) 
                 <ScrollView
                     addBottomSafeAreaPadding
                     contentContainerStyle={styles.flexGrow1}
-                    keyboardShouldPersistTaps="always"
+                    keyboardShouldPersistTaps="handled"
                 >
-                    <MenuItemField
-                        isDisabled={isDeleting}
+                    <InlineTextField
+                        label={translate('common.destination')}
+                        value={selectedRate?.name ?? ''}
+                        canEdit={canEditRate}
+                        onSave={(newName) => renamePerDiemDestinationInline(translate, policyID, rateID, customUnit, selectedRate?.name ?? '', newName)}
+                        sanitizeValue={StringUtils.sanitizeName}
+                        hint={translate('workspace.perDiem.editDestinationSubtitle', selectedRate?.name ?? '')}
                         sentryLabel={CONST.SENTRY_LABEL.WORKSPACE.PER_DIEM.DETAILS_DESTINATION}
-                        name={translate('common.destination')}
-                        onPress={canWritePerDiem ? () => Navigation.navigate(ROUTES.WORKSPACE_PER_DIEM_EDIT_DESTINATION.getRoute(policyID, rateID, subRateID)) : undefined}
-                        value={selectedRate?.name}
                     />
-                    <MenuItemField
-                        isDisabled={isDeleting}
+                    <InlineTextField
+                        label={translate('common.subrate')}
+                        value={selectedSubRate?.name ?? ''}
+                        canEdit={canEditRate}
+                        onSave={(newName) => renamePerDiemSubrateInline(translate, policyID, rateID, subRateID, customUnit, selectedSubRate?.name ?? '', newName)}
+                        sanitizeValue={StringUtils.sanitizeName}
                         sentryLabel={CONST.SENTRY_LABEL.WORKSPACE.PER_DIEM.DETAILS_SUBRATE}
-                        name={translate('common.subrate')}
-                        onPress={canWritePerDiem ? () => Navigation.navigate(ROUTES.WORKSPACE_PER_DIEM_EDIT_SUBRATE.getRoute(policyID, rateID, subRateID)) : undefined}
-                        value={selectedSubRate?.name}
                     />
-                    <MenuItemField
-                        isDisabled={isDeleting}
+                    <InlineAmountField
+                        label={translate('workspace.perDiem.amount')}
+                        value={selectedSubRate?.rate ? convertToFrontendAmountAsString(Number(selectedSubRate.rate), CONST.DEFAULT_CURRENCY_DECIMALS) : ''}
+                        readOnlyValue={amountValue}
+                        canEdit={canEditRate}
+                        onSave={(newAmount) => updatePerDiemAmountInline(translate, policyID, rateID, subRateID, customUnit, Number(selectedSubRate?.rate ?? 0), newAmount)}
+                        decimals={CONST.DEFAULT_CURRENCY_DECIMALS}
+                        allowNegative
                         sentryLabel={CONST.SENTRY_LABEL.WORKSPACE.PER_DIEM.DETAILS_AMOUNT}
-                        name={translate('workspace.perDiem.amount')}
-                        onPress={canWritePerDiem ? () => Navigation.navigate(ROUTES.WORKSPACE_PER_DIEM_EDIT_AMOUNT.getRoute(policyID, rateID, subRateID)) : undefined}
-                        value={amountValue}
                     />
-                    <MenuItemField
-                        isDisabled={isDeleting}
-                        sentryLabel={CONST.SENTRY_LABEL.WORKSPACE.PER_DIEM.DETAILS_CURRENCY}
-                        name={translate('common.currency')}
-                        onPress={canWritePerDiem ? () => Navigation.navigate(ROUTES.WORKSPACE_PER_DIEM_EDIT_CURRENCY.getRoute(policyID, rateID, subRateID)) : undefined}
-                        value={currencyValue}
-                    />
+                    <InlineFieldWrapper>
+                        <DropdownField
+                            name={translate('common.currency')}
+                            value={currencyValue}
+                            isInteractive={canEditRate}
+                            shouldOpenInDropdown
+                            onPress={() => Navigation.navigate(ROUTES.WORKSPACE_PER_DIEM_EDIT_CURRENCY.getRoute(policyID, rateID, subRateID))}
+                            hintText={canEditRate ? translate('workspace.perDiem.editCurrencySubtitle', selectedRate?.name ?? '') : undefined}
+                            renderDropdown={(dropdownProps) => (
+                                <CurrencyPickerPopover
+                                    {...dropdownProps}
+                                    title={translate('common.currency')}
+                                    backButtonSentryLabel={CONST.SENTRY_LABEL.WORKSPACE.PER_DIEM.DETAILS_CURRENCY_DROPDOWN_BACK_BUTTON}
+                                    selectedCurrencyCode={selectedRate?.currency}
+                                    onSelected={({currencyCode}) => {
+                                        if (currencyCode === selectedRate?.currency) {
+                                            return;
+                                        }
+                                        editPerDiemRateCurrency(policyID, rateID, customUnit, currencyCode);
+                                    }}
+                                />
+                            )}
+                            sentryLabel={CONST.SENTRY_LABEL.WORKSPACE.PER_DIEM.DETAILS_CURRENCY}
+                        />
+                    </InlineFieldWrapper>
                     {canWritePerDiem && (
                         <MenuItemAction
                             isDisabled={isDeleting}

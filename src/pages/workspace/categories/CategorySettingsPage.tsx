@@ -1,8 +1,7 @@
+import DropdownFieldRow from '@components/DropdownFieldRow';
 import HeaderWithBackButtonAndTitle from '@components/Header/composed/HeaderWithBackButtonAndTitle';
 import MenuItem from '@components/MenuItem';
 import MenuItemAction from '@components/MenuItem/presets/MenuItemAction';
-import MenuItemField from '@components/MenuItem/presets/MenuItemField';
-import MenuItemFieldHTML from '@components/MenuItem/presets/MenuItemFieldHTML';
 import {ModalActions} from '@components/Modal/Global/ModalContext';
 import OfflineWithFeedback from '@components/OfflineWithFeedback';
 import ScreenWrapper from '@components/ScreenWrapper';
@@ -31,29 +30,37 @@ import useRulesPrefetch from '@hooks/useRulesPrefetch';
 import useScreenBoundDynamicRoute from '@hooks/useScreenBoundDynamicRoute';
 import useThemeStyles from '@hooks/useThemeStyles';
 
+import {renameCategoryInline, updateCategoryDescriptionHintInline, updateCategoryGLCodeInline, updateCategoryPayrollCodeInline} from '@libs/actions/Policy/InlineEdit';
 import getCategoryContextualRules from '@libs/CategoryContextualRulesUtils';
 import {getCategoryApproverRule, getDecodedCategoryName, getMembersWithoutVisibleCategories, isCategoryVisibleToMember} from '@libs/CategoryUtils';
+import {canUseTouchScreen} from '@libs/DeviceCapabilities';
 import {getLatestErrorMessageField} from '@libs/ErrorUtils';
 import Navigation from '@libs/Navigation/Navigation';
 import type {PlatformStackScreenProps} from '@libs/Navigation/PlatformStackNavigation/types';
 import {isDisablingOrDeletingLastEnabledCategory} from '@libs/OptionsListUtils';
 import Parser from '@libs/Parser';
 import {arePolicyRulesEnabled, getWorkflowApprovalsUnavailable, hasTags, isControlPolicy, tryNavigateToControlPolicyUpgrade} from '@libs/PolicyUtils';
+import StringUtils from '@libs/StringUtils';
 import {startSpan} from '@libs/telemetry/activeSpans';
 
 import type {SettingsNavigatorParamList} from '@navigation/types';
 
 import NotFoundPage from '@pages/ErrorPage/NotFoundPage';
 import AccessOrNotFoundWrapper from '@pages/workspace/AccessOrNotFoundWrapper';
+import InlineApproverField from '@pages/workspace/inlineFields/InlineApproverField';
+import InlineFieldWrapper from '@pages/workspace/inlineFields/InlineFieldWrapper';
+import InlineTextField from '@pages/workspace/inlineFields/InlineTextField';
 
 import FontUtils from '@styles/utils/FontUtils';
+import variables from '@styles/variables';
 
-import {clearCategoryErrors, deleteWorkspaceCategories, setWorkspaceCategoryEnabled} from '@userActions/Policy/Category';
+import {clearCategoryErrors, deleteWorkspaceCategories, setPolicyCategoryApprover, setWorkspaceCategoryEnabled} from '@userActions/Policy/Category';
 import {callIfAuthenticated} from '@userActions/Session';
 
 import CONST from '@src/CONST';
 import ONYXKEYS from '@src/ONYXKEYS';
 import ROUTES, {DYNAMIC_ROUTES} from '@src/ROUTES';
+import type {Route} from '@src/ROUTES';
 import SCREENS from '@src/SCREENS';
 import {authTokenTypeSelector} from '@src/selectors/Session';
 
@@ -192,8 +199,8 @@ function CategorySettingsPage({route: {params, name}, navigation}: CategorySetti
         });
     };
 
-    const navigateToEditCategory = () => {
-        Navigation.navigate(isQuickSettingsFlow ? buildDynamicRoute(DYNAMIC_ROUTES.SETTINGS_CATEGORY_EDIT.path) : buildDynamicRoute(DYNAMIC_ROUTES.WORKSPACE_CATEGORY_EDIT.path));
+    const navigateToCodesUpgrade = (codeRoute: Route) => {
+        Navigation.navigate(ROUTES.WORKSPACE_UPGRADE.getRoute(policyID, CONST.UPGRADE_FEATURE_INTRO_MAPPING.glAndPayrollCodes.alias, codeRoute));
     };
 
     const navigateToVisibleTo = () => {
@@ -261,6 +268,7 @@ function CategorySettingsPage({route: {params, name}, navigation}: CategorySetti
                 <ScrollView
                     contentContainerStyle={[styles.flexGrow1]}
                     addBottomSafeAreaPadding
+                    keyboardShouldPersistTaps="handled"
                 >
                     <OfflineWithFeedback
                         errors={getLatestErrorMessageField(policyCategory)}
@@ -289,112 +297,91 @@ function CategorySettingsPage({route: {params, name}, navigation}: CategorySetti
                             </View>
                         </View>
                     </OfflineWithFeedback>
-                    <OfflineWithFeedback pendingAction={policyCategory.pendingFields?.name}>
-                        <MenuItemField
-                            sentryLabel={CONST.SENTRY_LABEL.WORKSPACE.CATEGORIES.SETTINGS_NAME}
-                            name={translate('common.name')}
-                            onPress={canWriteCategories ? navigateToEditCategory : undefined}
-                            value={decodedCategoryName}
-                        />
-                    </OfflineWithFeedback>
+                    <InlineTextField
+                        label={translate('common.name')}
+                        value={decodedCategoryName}
+                        canEdit={canWriteCategories}
+                        onSave={(newName) =>
+                            renameCategoryInline(translate, policyData, policyCategory.name, newName, isVendorMatchingBetaEnabled, getReviewWorkspaceSettingsTaskCompletion())
+                        }
+                        sanitizeValue={StringUtils.sanitizeName}
+                        pendingAction={policyCategory.pendingFields?.name}
+                        sentryLabel={CONST.SENTRY_LABEL.WORKSPACE.CATEGORIES.SETTINGS_NAME}
+                    />
                     {isControlPolicy(policy) && (
-                        <OfflineWithFeedback pendingAction={policyCategory.pendingFields?.visibleTo}>
-                            <MenuItemField
+                        <InlineFieldWrapper pendingAction={policyCategory.pendingFields?.visibleTo}>
+                            <DropdownFieldRow
                                 sentryLabel={CONST.SENTRY_LABEL.WORKSPACE.CATEGORIES.SETTINGS_VISIBLE_TO}
                                 name={translate('workspace.categories.visibleTo')}
-                                // The server rejects visibility changes on a disabled category, so the row is read-only until it's enabled again.
-                                onPress={canWriteCategories && policyCategory.enabled ? navigateToVisibleTo : undefined}
                                 value={visibleToText}
+                                // The server rejects visibility changes on a disabled category, so the row is read-only until it's enabled again.
+                                isInteractive={canWriteCategories && policyCategory.enabled}
+                                onPress={navigateToVisibleTo}
                             />
-                        </OfflineWithFeedback>
+                        </InlineFieldWrapper>
                     )}
-                    <OfflineWithFeedback pendingAction={policyCategory.pendingFields?.['GL Code']}>
-                        <MenuItemField
-                            sentryLabel={CONST.SENTRY_LABEL.WORKSPACE.CATEGORIES.SETTINGS_GL_CODE}
-                            name={translate('workspace.categories.glCode')}
-                            onPress={
-                                canWriteCategories
-                                    ? () => {
-                                          if (!isControlPolicy(policy)) {
-                                              Navigation.navigate(
-                                                  ROUTES.WORKSPACE_UPGRADE.getRoute(
-                                                      policyID,
-                                                      CONST.UPGRADE_FEATURE_INTRO_MAPPING.glAndPayrollCodes.alias,
-                                                      isQuickSettingsFlow
-                                                          ? ROUTES.SETTINGS_CATEGORY_GL_CODE.getRoute(policyID, policyCategory.name, backTo)
-                                                          : buildDynamicRoute(DYNAMIC_ROUTES.WORKSPACE_CATEGORY_GL_CODE.path),
-                                                  ),
-                                              );
-                                              return;
-                                          }
-                                          Navigation.navigate(
-                                              isQuickSettingsFlow
-                                                  ? ROUTES.SETTINGS_CATEGORY_GL_CODE.getRoute(policyID, policyCategory.name, backTo)
-                                                  : buildDynamicRoute(DYNAMIC_ROUTES.WORKSPACE_CATEGORY_GL_CODE.path),
-                                          );
-                                      }
-                                    : undefined
-                            }
-                            value={policyCategory['GL Code']}
-                        />
-                    </OfflineWithFeedback>
-                    <OfflineWithFeedback pendingAction={policyCategory.pendingFields?.['Payroll Code']}>
-                        <MenuItemField
-                            sentryLabel={CONST.SENTRY_LABEL.WORKSPACE.CATEGORIES.SETTINGS_PAYROLL_CODE}
-                            name={translate('workspace.categories.payrollCode')}
-                            onPress={
-                                canWriteCategories
-                                    ? () => {
-                                          if (!isControlPolicy(policy)) {
-                                              Navigation.navigate(
-                                                  ROUTES.WORKSPACE_UPGRADE.getRoute(
-                                                      policyID,
-                                                      CONST.UPGRADE_FEATURE_INTRO_MAPPING.glAndPayrollCodes.alias,
-                                                      buildDynamicRoute(DYNAMIC_ROUTES.WORKSPACE_CATEGORY_PAYROLL_CODE.path),
-                                                  ),
-                                              );
-                                              return;
-                                          }
-                                          Navigation.navigate(
-                                              isQuickSettingsFlow
-                                                  ? ROUTES.SETTINGS_CATEGORY_PAYROLL_CODE.getRoute(policyID, policyCategory.name, backTo)
-                                                  : buildDynamicRoute(DYNAMIC_ROUTES.WORKSPACE_CATEGORY_PAYROLL_CODE.path),
-                                          );
-                                      }
-                                    : undefined
-                            }
-                            value={policyCategory['Payroll Code']}
-                        />
-                    </OfflineWithFeedback>
+                    <InlineTextField
+                        label={translate('workspace.categories.glCode')}
+                        value={policyCategory['GL Code'] ?? ''}
+                        canEdit={canWriteCategories}
+                        onSave={(newGLCode) => updateCategoryGLCodeInline(translate, policyID, policyCategory.name, newGLCode, policyCategories)}
+                        onPress={
+                            isControlPolicy(policy)
+                                ? undefined
+                                : () =>
+                                      navigateToCodesUpgrade(
+                                          isQuickSettingsFlow
+                                              ? ROUTES.SETTINGS_CATEGORY_GL_CODE.getRoute(policyID, policyCategory.name, backTo)
+                                              : buildDynamicRoute(DYNAMIC_ROUTES.WORKSPACE_CATEGORY_GL_CODE.path),
+                                      )
+                        }
+                        pendingAction={policyCategory.pendingFields?.['GL Code']}
+                        sentryLabel={CONST.SENTRY_LABEL.WORKSPACE.CATEGORIES.SETTINGS_GL_CODE}
+                    />
+                    <InlineTextField
+                        label={translate('workspace.categories.payrollCode')}
+                        value={policyCategory['Payroll Code'] ?? ''}
+                        canEdit={canWriteCategories}
+                        onSave={(newPayrollCode) => updateCategoryPayrollCodeInline(translate, policyID, policyCategory.name, newPayrollCode, policyCategories)}
+                        onPress={isControlPolicy(policy) ? undefined : () => navigateToCodesUpgrade(buildDynamicRoute(DYNAMIC_ROUTES.WORKSPACE_CATEGORY_PAYROLL_CODE.path))}
+                        pendingAction={policyCategory.pendingFields?.['Payroll Code']}
+                        sentryLabel={CONST.SENTRY_LABEL.WORKSPACE.CATEGORIES.SETTINGS_PAYROLL_CODE}
+                    />
                     {categoryRulesEnabled && (
                         <>
-                            <OfflineWithFeedback pendingAction={policyCategory.pendingFields?.commentHint}>
-                                <MenuItemFieldHTML
-                                    sentryLabel={CONST.SENTRY_LABEL.WORKSPACE.CATEGORIES.SETTINGS_DESCRIPTION_HINT}
-                                    name={translate('workspace.rules.categoryRules.descriptionHint')}
-                                    value={policyCategory?.commentHint}
-                                    onPress={
-                                        canWriteCategories
-                                            ? () => {
-                                                  navigateToCategoryRule(DYNAMIC_ROUTES.WORKSPACE_CATEGORY_DESCRIPTION_HINT.path);
-                                              }
-                                            : undefined
-                                    }
-                                />
-                            </OfflineWithFeedback>
-                            <MenuItemField
-                                sentryLabel={CONST.SENTRY_LABEL.WORKSPACE.CATEGORIES.SETTINGS_APPROVER}
-                                name={translate('workspace.rules.categoryRules.approver')}
-                                value={approverText}
-                                onPress={
-                                    canWriteCategories
-                                        ? () => {
-                                              navigateToCategoryRule(DYNAMIC_ROUTES.WORKSPACE_CATEGORY_APPROVER.path);
-                                          }
-                                        : undefined
+                            <InlineTextField
+                                label={translate('workspace.rules.categoryRules.descriptionHint')}
+                                value={Parser.htmlToMarkdown(policyCategory.commentHint ?? '')}
+                                readOnlyValue={Parser.htmlToText(policyCategory.commentHint ?? '')}
+                                canEdit={canWriteCategories}
+                                onSave={(newHint) =>
+                                    updateCategoryDescriptionHintInline(translate, policyID, policyCategory.name, newHint, policyCategories, getReviewWorkspaceSettingsTaskCompletion())
                                 }
-                                isDisabled={approverDisabled}
+                                onPress={isControlPolicy(policy) ? undefined : () => navigateToCategoryRule(DYNAMIC_ROUTES.WORKSPACE_CATEGORY_DESCRIPTION_HINT.path)}
+                                type="markdown"
+                                autoGrowHeight
+                                maxAutoGrowHeight={variables.textInputAutoGrowMaxHeight}
+                                excludedMarkdownStyles={['mentionReport']}
+                                submitBehavior={canUseTouchScreen() ? 'newline' : 'blurAndSubmit'}
+                                hint={translate('workspace.rules.categoryRules.descriptionHintDescription', decodedCategoryName)}
+                                pendingAction={policyCategory.pendingFields?.commentHint}
+                                sentryLabel={CONST.SENTRY_LABEL.WORKSPACE.CATEGORIES.SETTINGS_DESCRIPTION_HINT}
                             />
+                            {!!policy && (
+                                <InlineApproverField
+                                    policy={policy}
+                                    label={translate('workspace.rules.categoryRules.approver')}
+                                    approver={categoryApprover}
+                                    approverText={approverText}
+                                    canEdit={canWriteCategories}
+                                    isDisabled={approverDisabled}
+                                    shouldOpenInDropdown={isControlPolicy(policy)}
+                                    onOpenPage={() => navigateToCategoryRule(DYNAMIC_ROUTES.WORKSPACE_CATEGORY_APPROVER.path)}
+                                    onSelectApprover={(login) => setPolicyCategoryApprover(policyID, policyCategory.name, login, policy.rules?.approvalRules ?? [])}
+                                    sentryLabel={CONST.SENTRY_LABEL.WORKSPACE.CATEGORIES.SETTINGS_APPROVER}
+                                    backButtonSentryLabel={CONST.SENTRY_LABEL.WORKSPACE.CATEGORIES.SETTINGS_APPROVER_DROPDOWN_BACK_BUTTON}
+                                />
+                            )}
                             {approverDisabled && (
                                 <MenuItem.HelpTextHTML>
                                     {Parser.replace(translate('workspace.rules.categoryRules.enableWorkflows', `${environmentURL}/${ROUTES.WORKSPACE_MORE_FEATURES.getRoute(policyID)}`))}

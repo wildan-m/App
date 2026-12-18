@@ -1,6 +1,5 @@
 import HeaderWithBackButtonAndTitle from '@components/Header/composed/HeaderWithBackButtonAndTitle';
 import MenuItemAction from '@components/MenuItem/presets/MenuItemAction';
-import MenuItemField from '@components/MenuItem/presets/MenuItemField';
 import {ModalActions} from '@components/Modal/Global/ModalContext';
 import OfflineWithFeedback from '@components/OfflineWithFeedback';
 import ScreenWrapper from '@components/ScreenWrapper';
@@ -14,6 +13,7 @@ import usePolicyFeatureWriteAccess from '@hooks/usePolicyFeatureWriteAccess';
 import useReviewWorkspaceSettingsTaskCompletion from '@hooks/useReviewWorkspaceSettingsTaskCompletion';
 import useThemeStyles from '@hooks/useThemeStyles';
 
+import {renameTaxInline, updateTaxCodeInline, updateTaxValueInline} from '@libs/actions/Policy/InlineEdit';
 import {clearTaxRateFieldError, deletePolicyTaxes, setPolicyTaxesEnabled} from '@libs/actions/TaxRate';
 import {getLatestErrorField} from '@libs/ErrorUtils';
 import Navigation from '@libs/Navigation/Navigation';
@@ -23,6 +23,8 @@ import {canDisableOrDeleteTaxRate as canDisableOrDeleteTaxRateUtil, getCurrentTa
 
 import NotFoundPage from '@pages/ErrorPage/NotFoundPage';
 import AccessOrNotFoundWrapper from '@pages/workspace/AccessOrNotFoundWrapper';
+import InlineAmountField from '@pages/workspace/inlineFields/InlineAmountField';
+import InlineTextField from '@pages/workspace/inlineFields/InlineTextField';
 import type {WithPolicyAndFullscreenLoadingProps} from '@pages/workspace/withPolicyAndFullscreenLoading';
 import withPolicyAndFullscreenLoading from '@pages/workspace/withPolicyAndFullscreenLoading';
 
@@ -48,7 +50,6 @@ function WorkspaceEditTaxPage({
     const {showConfirmModal} = useConfirmModal();
     const icons = useMemoizedLazyExpensifyIcons(['Trashcan']);
     const {canWrite: canWriteTaxes, withReadOnlyFallback} = usePolicyFeatureWriteAccess(policy, CONST.POLICY.POLICY_FEATURE.TAXES);
-    const canEditTaxFields = canWriteTaxes;
     const canDisableOrDeleteTaxRate = !!canWriteTaxes && !!policy && canDisableOrDeleteTaxRateUtil(policy, currentTaxID ?? taxID);
     const getReviewWorkspaceSettingsTaskCompletion = useReviewWorkspaceSettingsTaskCompletion();
 
@@ -130,61 +131,53 @@ function WorkspaceEditTaxPage({
                             </View>
                         </View>
                     </OfflineWithFeedback>
-                    <OfflineWithFeedback
+                    <InlineTextField
+                        label={translate('common.name')}
+                        value={currentTaxRate.name}
+                        canEdit={canWriteTaxes}
+                        onSave={(newName) => renameTaxInline(translate, policy, currentTaxID, newName, getReviewWorkspaceSettingsTaskCompletion())}
                         errors={getLatestErrorField(currentTaxRate, 'name')}
-                        pendingAction={currentTaxRate?.pendingFields?.name}
-                        errorRowStyles={styles.mh5}
-                        onClose={() => clearTaxRateFieldError(policyID, taxID, 'name')}
-                    >
-                        <MenuItemField
-                            sentryLabel={CONST.SENTRY_LABEL.WORKSPACE.TAXES.EDIT_NAME}
-                            value={currentTaxRate?.name}
-                            name={translate('common.name')}
-                            onPress={canEditTaxFields ? () => Navigation.navigate(ROUTES.WORKSPACE_TAX_NAME.getRoute(`${policyID}`, taxID)) : undefined}
-                        />
-                    </OfflineWithFeedback>
-                    <OfflineWithFeedback
+                        pendingAction={currentTaxRate.pendingFields?.name}
+                        onCloseErrors={() => clearTaxRateFieldError(policyID, taxID, 'name')}
+                        sentryLabel={CONST.SENTRY_LABEL.WORKSPACE.TAXES.EDIT_NAME}
+                    />
+                    <InlineAmountField
+                        label={translate('workspace.taxes.value')}
+                        value={currentTaxRate.value?.replace('%', '') ?? ''}
+                        readOnlyValue={currentTaxRate.value}
+                        canEdit={canWriteTaxes}
+                        onSave={(newValue) => updateTaxValueInline(translate, policy, currentTaxID, newValue, getReviewWorkspaceSettingsTaskCompletion())}
+                        decimals={CONST.MAX_TAX_RATE_DECIMAL_PLACES}
+                        maxLength={CONST.MAX_TAX_RATE_INTEGER_PLACES}
                         errors={getLatestErrorField(currentTaxRate, 'value')}
-                        pendingAction={currentTaxRate?.pendingFields?.value}
-                        errorRowStyles={styles.mh5}
-                        onClose={() => clearTaxRateFieldError(policyID, taxID, 'value')}
+                        pendingAction={currentTaxRate.pendingFields?.value}
+                        onCloseErrors={() => clearTaxRateFieldError(policyID, taxID, 'value')}
+                        sentryLabel={CONST.SENTRY_LABEL.WORKSPACE.TAXES.EDIT_VALUE}
                     >
-                        <MenuItemField
-                            sentryLabel={CONST.SENTRY_LABEL.WORKSPACE.TAXES.EDIT_VALUE}
-                            value={currentTaxRate?.value}
-                            name={translate('workspace.taxes.value')}
-                            onPress={canEditTaxFields ? () => Navigation.navigate(ROUTES.WORKSPACE_TAX_VALUE.getRoute(`${policyID}`, taxID)) : undefined}
-                        />
-                    </OfflineWithFeedback>
-                    <OfflineWithFeedback
+                        <Text style={styles.textSupporting}>%</Text>
+                    </InlineAmountField>
+                    <InlineTextField
+                        label={translate('workspace.taxes.taxCode')}
+                        value={taxCodeToShow}
+                        canEdit={canWriteTaxes}
+                        onSave={(newTaxCode) => updateTaxCodeInline(translate, policy, currentTaxID, newTaxCode)}
+                        onPress={
+                            isControlPolicy(policy)
+                                ? undefined
+                                : () =>
+                                      Navigation.navigate(
+                                          ROUTES.WORKSPACE_UPGRADE.getRoute(
+                                              policyID,
+                                              CONST.UPGRADE_FEATURE_INTRO_MAPPING.taxCodes.alias,
+                                              ROUTES.WORKSPACE_TAX_CODE.getRoute(policyID, taxID),
+                                          ),
+                                      )
+                        }
                         errors={getLatestErrorField(currentTaxRate, 'code')}
-                        pendingAction={currentTaxRate?.pendingFields?.code}
-                        errorRowStyles={styles.mh5}
-                        onClose={() => clearTaxRateFieldError(policyID, taxID, 'code')}
-                    >
-                        <MenuItemField
-                            sentryLabel={CONST.SENTRY_LABEL.WORKSPACE.TAXES.EDIT_TAX_CODE}
-                            value={taxCodeToShow}
-                            name={translate('workspace.taxes.taxCode')}
-                            onPress={
-                                canEditTaxFields
-                                    ? () => {
-                                          if (!isControlPolicy(policy)) {
-                                              Navigation.navigate(
-                                                  ROUTES.WORKSPACE_UPGRADE.getRoute(
-                                                      policyID,
-                                                      CONST.UPGRADE_FEATURE_INTRO_MAPPING.taxCodes.alias,
-                                                      ROUTES.WORKSPACE_TAX_CODE.getRoute(`${policyID}`, taxID),
-                                                  ),
-                                              );
-                                              return;
-                                          }
-                                          Navigation.navigate(ROUTES.WORKSPACE_TAX_CODE.getRoute(`${policyID}`, taxID));
-                                      }
-                                    : undefined
-                            }
-                        />
-                    </OfflineWithFeedback>
+                        pendingAction={currentTaxRate.pendingFields?.code}
+                        onCloseErrors={() => clearTaxRateFieldError(policyID, taxID, 'code')}
+                        sentryLabel={CONST.SENTRY_LABEL.WORKSPACE.TAXES.EDIT_TAX_CODE}
+                    />
                     {!!shouldShowDeleteMenuItem && (
                         <MenuItemAction
                             sentryLabel={CONST.SENTRY_LABEL.WORKSPACE.TAXES.EDIT_DELETE}
