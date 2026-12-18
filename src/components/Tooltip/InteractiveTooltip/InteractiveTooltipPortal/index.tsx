@@ -106,7 +106,6 @@ function InteractiveTooltipPortal({
                 />
             )}
             <Hoverable
-                shouldUseNativeHoverEvents
                 onHoverIn={enterTooltipHover}
                 onHoverOut={leaveTooltipHover}
             >

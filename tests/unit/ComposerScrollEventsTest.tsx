@@ -49,9 +49,17 @@ const scrollEvent = {
     },
 };
 
+const hoverTargetElement = document.createElement('div');
+
+function hoverTarget() {
+    act(() => {
+        hoverTargetElement.dispatchEvent(new MouseEvent('mouseenter'));
+    });
+}
+
 function HoverTarget({ref, ...props}: ViewProps & {ref?: React.Ref<HTMLElement>}) {
     // Supply the DOM ref used by web hover handling while rendering through the native test renderer.
-    React.useImperativeHandle(ref, () => document.createElement('div'), []);
+    React.useImperativeHandle(ref, () => hoverTargetElement, []);
     return <View {...props} />;
 }
 
@@ -92,7 +100,7 @@ describe('Composer scroll events on shared lists', () => {
         );
 
         // When scrolling continues, hover must remain suppressed until the last event settles.
-        fireEvent(screen.getByTestId('hoverable-message'), 'mouseEnter');
+        hoverTarget();
         expect(screen.getByTestId('hoverable-message').props.accessibilityLabel).toBe('hovered');
         fireEvent.scroll(screen.getByTestId('chronological-list'), scrollEvent);
         expect(onScroll).toHaveBeenCalledWith(scrollEvent);
@@ -100,7 +108,7 @@ describe('Composer scroll events on shared lists', () => {
         expect(screen.getByTestId('hoverable-message').props.accessibilityLabel).toBe('idle');
         act(() => jest.advanceTimersByTime(200));
         fireEvent.scroll(screen.getByTestId('chronological-list'), scrollEvent);
-        fireEvent(screen.getByTestId('hoverable-message'), 'mouseEnter');
+        hoverTarget();
         expect(screen.getByTestId('hoverable-message').props.accessibilityLabel).toBe('idle');
         act(() => jest.advanceTimersByTime(200));
         expect(emit).not.toHaveBeenCalledWith(CONST.EVENTS.SCROLLING, false);
@@ -111,7 +119,7 @@ describe('Composer scroll events on shared lists', () => {
             [CONST.EVENTS.SCROLLING, true],
             [CONST.EVENTS.SCROLLING, false],
         ]);
-        fireEvent(screen.getByTestId('hoverable-message'), 'mouseEnter');
+        hoverTarget();
         expect(screen.getByTestId('hoverable-message').props.accessibilityLabel).toBe('hovered');
     });
 
@@ -142,7 +150,7 @@ describe('Composer scroll events on shared lists', () => {
                 </ActiveHoverable>
             </>,
         );
-        fireEvent(screen.getByTestId('hoverable-message'), 'mouseEnter');
+        hoverTarget();
 
         // When that list scrolls and its scroll-end timer would have settled.
         fireEvent.scroll(screen.getByTestId('chronological-list'), scrollEvent);

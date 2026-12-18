@@ -90,10 +90,7 @@ function MultiSelectFilterListItem(props: ListItemProps<MultiSelectFilterListIte
     }
 
     return (
-        <Tooltip
-            text={props.item.tooltipText}
-            shouldUseNativeHoverEvents
-        >
+        <Tooltip text={props.item.tooltipText}>
             <View>{row}</View>
         </Tooltip>
     );

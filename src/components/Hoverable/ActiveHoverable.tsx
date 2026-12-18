@@ -3,18 +3,14 @@ import mergeRefs from '@libs/mergeRefs';
 
 import CONST from '@src/CONST';
 
-import {useEffect, useRef, useState} from 'react';
+import {useEffect, useLayoutEffect, useRef, useState} from 'react';
 import {DeviceEventEmitter} from 'react-native';
 
 import type HoverableProps from './types';
 
 type ActiveHoverableProps = Omit<HoverableProps, 'disabled'>;
 
-type MouseEvents = 'onMouseEnter' | 'onMouseLeave' | 'onMouseMove';
-
-type OnMouseEvents = Record<MouseEvents, (e: React.MouseEvent) => void>;
-
-function ActiveHoverable({onHoverIn, onHoverOut, shouldHandleScroll, isFocused = true, shouldFreezeCapture, shouldUseNativeHoverEvents = false, children, ref}: ActiveHoverableProps) {
+function ActiveHoverable({onHoverIn, onHoverOut, shouldHandleScroll, isFocused = true, shouldFreezeCapture, children, ref}: ActiveHoverableProps) {
     const [isHovered, setIsHovered] = useState(false);
     const elementRef = useRef<HTMLElement | null>(null);
     const isScrollingRef = useRef(false);
@@ -84,54 +80,37 @@ function ActiveHoverable({onHoverIn, onHoverOut, shouldHandleScroll, isFocused =
         setIsHovered(false);
     }, [isFocused]);
 
-    const handleMouseEvents = (type: 'enter' | 'leave') => () => {
-        if (shouldFreezeCapture) {
+    // Keeps the DOM listeners stable while they still run the handler of the latest render.
+    const updateIsHoveredRef = useRef(updateIsHovered);
+    useLayoutEffect(() => {
+        updateIsHoveredRef.current = updateIsHovered;
+    });
+
+    // React's onMouseEnter/onMouseLeave also follow portals rendered inside the child, which can strand the hover, so listen on the element itself.
+    // Attaching from the ref keeps the listeners on the current element when the child replaces it.
+    const trackElement = (element: HTMLElement | null) => {
+        elementRef.current = element;
+        if (!element) {
             return;
         }
-
-        const newHoverState = type === 'enter';
-        isHoveredRef.current = newHoverState;
-        isVisibilityHidden.current = false;
-
-        updateIsHovered(newHoverState);
+        const handleMouseEnter = () => updateIsHoveredRef.current(true);
+        const handleMouseLeave = () => updateIsHoveredRef.current(false);
+        element.addEventListener('mouseenter', handleMouseEnter);
+        element.addEventListener('mouseleave', handleMouseLeave);
+        return () => {
+            element.removeEventListener('mouseenter', handleMouseEnter);
+            element.removeEventListener('mouseleave', handleMouseLeave);
+            elementRef.current = null;
+        };
     };
 
-    useEffect(() => {
-        const element = elementRef.current;
-        if (!shouldUseNativeHoverEvents || !element) {
-            return;
-        }
-        const handleNativeEnter = handleMouseEvents('enter');
-        const handleNativeLeave = handleMouseEvents('leave');
-        element.addEventListener('mouseenter', handleNativeEnter);
-        element.addEventListener('mouseleave', handleNativeLeave);
-        return () => {
-            element.removeEventListener('mouseenter', handleNativeEnter);
-            element.removeEventListener('mouseleave', handleNativeLeave);
-        };
-    }, [shouldUseNativeHoverEvents, handleMouseEvents]);
-
     const child = getReturnValue(children, isHovered);
-
-    const {onMouseEnter, onMouseLeave} = child.props as OnMouseEvents;
 
     return (
         <child.type
             {...child.props}
             key={child.key}
-            ref={mergeRefs(elementRef, ref, child.props.ref)}
-            onMouseEnter={(e: React.MouseEvent) => {
-                if (!shouldUseNativeHoverEvents) {
-                    handleMouseEvents('enter')();
-                }
-                onMouseEnter?.(e);
-            }}
-            onMouseLeave={(e: React.MouseEvent) => {
-                if (!shouldUseNativeHoverEvents) {
-                    handleMouseEvents('leave')();
-                }
-                onMouseLeave?.(e);
-            }}
+            ref={mergeRefs(trackElement, ref, child.props.ref)}
         />
     );
 }

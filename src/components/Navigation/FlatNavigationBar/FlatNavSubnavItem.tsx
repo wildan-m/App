@@ -51,7 +51,7 @@ function FlatNavSubnavItemRow({children}: FlatNavSubnavItemProps) {
 
     // The row is not a pressable itself, because content drawn over its end can have its own pressable, which cannot sit inside one.
     return (
-        <Hoverable shouldUseNativeHoverEvents>
+        <Hoverable>
             {(isHovered) => (
                 <View
                     ref={rowRef}

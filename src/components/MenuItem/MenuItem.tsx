@@ -10,7 +10,6 @@ import CopyTextToClipboard from '@components/CopyTextToClipboard';
 import FormHelpMessage from '@components/FormHelpMessage';
 import HiddenAccessibilityDescription from '@components/HiddenAccessibilityDescription';
 import Hoverable from '@components/Hoverable';
-import type HoverableProps from '@components/Hoverable/types';
 import Icon from '@components/Icon';
 import PlaidCardFeedIcon from '@components/PlaidCardFeedIcon';
 import type {PressableRef} from '@components/Pressable/GenericPressable/types';
@@ -96,8 +95,7 @@ type NoIcon = {
 };
 
 type MenuItemBaseProps = ForwardedFSClassProps &
-    WithSentryLabelWhenPressable<'onPress' | 'onSecondaryInteraction'> &
-    Pick<HoverableProps, 'shouldUseNativeHoverEvents'> & {
+    WithSentryLabelWhenPressable<'onPress' | 'onSecondaryInteraction'> & {
         ref?: PressableRef | Ref<ComponentRef<typeof View>>;
         onPress?: (event: GestureResponderEvent | KeyboardEvent) => void | Promise<void>;
         interactive?: boolean;
@@ -523,7 +521,6 @@ function MenuItem({
     forwardedFSClass,
     ref,
     isFocused,
-    shouldUseNativeHoverEvents = false,
     sentryLabel,
     role = CONST.ROLE.BUTTON,
     linkRoute,
@@ -743,10 +740,7 @@ function MenuItem({
                 shouldHideOnNavigate={shouldHideTooltipOnNavigate}
             >
                 <View>
-                    <Hoverable
-                        isFocused={isFocused}
-                        shouldUseNativeHoverEvents={shouldUseNativeHoverEvents}
-                    >
+                    <Hoverable isFocused={isFocused}>
                         {(isHovered) => (
                             <PressableWithSecondaryInteraction
                                 onPress={shouldCheckActionAllowedOnPress && !isAnonymousAction ? callIfAuthenticated(onPressAction, session) : onPressAction}

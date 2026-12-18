@@ -54,7 +54,7 @@ function SpendColumn() {
     useEffect(() => endPeek, [endPeek]);
 
     // An open saved search menu holds the peek, because collapsing would unmount the menu. The menu is portaled outside the sidebar's DOM, so two things would
-    // otherwise end the peek under it: the hover-out React sends through the portal when the pointer leaves the window from the menu's backdrop,
+    // otherwise end the peek under it: the hover-out the sidebar gets once the menu's backdrop covers the pointer,
     // and focus moving into the menu. One flag is enough, because the backdrop keeps a second menu from opening before the first one is gone.
     const isPeekHeldRef = useRef(false);
 

@@ -189,10 +189,7 @@ function FlatNavigationBar({selectedTab}: FlatNavigationBarProps) {
             {!!isDebugModeEnabled && <DebugTabView selectedTab={selectedTab} />}
             {/* The layout box reserves the room the content is offset by. Peeking only widens the bar drawn over it. */}
             <Animated.View style={[styles.h100, getFlatNavigationBarLayoutWidthStyle(isCollapsed)]}>
-                <Hoverable
-                    shouldUseNativeHoverEvents
-                    onHoverOut={endPeekIfIdle}
-                >
+                <Hoverable onHoverOut={endPeekIfIdle}>
                     <Animated.View
                         ref={barContainerRef}
                         style={[styles.flatNavigationBarContainer, styles.stickToLeft, styles.zIndex1, getFlatNavigationBarVisualWidthStyle(isVisuallyCollapsed)]}
@@ -298,7 +295,7 @@ function FlatNavigationBar({selectedTab}: FlatNavigationBarProps) {
                                 <View style={styles.pb3}>
                                     {/* Hover covers Supportal too, so the pointer can move up from Account onto it without it disappearing.
                                         The switcher's portal is a React child of this area, so synthetic hover events would count its overlay as part of the area and never end the hover once it closes. */}
-                                    <Hoverable shouldUseNativeHoverEvents>
+                                    <Hoverable>
                                         {(isAccountAreaHovered) => (
                                             <View
                                                 ref={accountAreaRef}

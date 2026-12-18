@@ -139,7 +139,7 @@ function NavigationTabBar({selectedTab, shouldShowFloatingButtons = true}: Navig
         return (
             <>
                 {shouldShowDebugTabView && <DebugTabView selectedTab={selectedTab} />}
-                <Hoverable shouldUseNativeHoverEvents>
+                <Hoverable>
                     {(isSidebarHovered) => (
                         <View
                             style={styles.leftNavigationTabBarContainer}

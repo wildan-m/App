@@ -68,8 +68,6 @@ function FlatNavMarqueeText({text, isActive, endInset = 0, variant, color}: Flat
         <Tooltip
             shouldRender={isTruncated}
             text={text}
-            // Tracks hover with native events, as the row does, so the tooltip and the marquee agree on when the pointer left
-            shouldUseNativeHoverEvents
         >
             <View
                 style={styles.overflowHidden}

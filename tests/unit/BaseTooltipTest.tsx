@@ -1,7 +1,7 @@
 /**
  * Tests for the web Tooltip wrapper, covering how it hands hover tracking down to Hoverable.
  */
-import {act, fireEvent, render, screen} from '@testing-library/react-native';
+import {act, render, screen} from '@testing-library/react-native';
 
 import type TooltipProps from '@components/Tooltip/types';
 import type {GenericTooltipState} from '@components/Tooltip/types';
@@ -53,15 +53,12 @@ function HostTarget({ref, ...props}: HostTargetProps) {
 }
 
 describe('BaseTooltip', () => {
-    it('hides the tooltip on a native mouseleave when shouldUseNativeHoverEvents is set, even if React misses the synthetic one', () => {
-        // Given a tooltip that tracks native hover events. The test renderer has no DOM, so the target's host element is an
+    it('hides the tooltip on a native mouseleave, even if React misses the synthetic one', () => {
+        // Given a tooltip. The test renderer has no DOM, so the target's host element is an
         // EventTarget the test can dispatch native events on.
         const hostElement = new EventTarget();
         render(
-            <Tooltip
-                text="Full saved search name"
-                shouldUseNativeHoverEvents
-            >
+            <Tooltip text="Full saved search name">
                 <HostTarget testID="target" />
             </Tooltip>,
             {createNodeMock: () => hostElement},
@@ -81,28 +78,6 @@ describe('BaseTooltip', () => {
         });
 
         // Then the tooltip is hidden, so it cannot stay on screen next to the tooltip of the next hovered target
-        expect(screen.queryByTestId('tooltip-bubble')).toBeNull();
-    });
-
-    it('follows the synthetic hover events by default', () => {
-        // Given a tooltip with the default hover tracking, which every other tooltip in the app relies on
-        render(
-            <Tooltip text="Full saved search name">
-                <HostTarget testID="target" />
-            </Tooltip>,
-            {createNodeMock: () => new EventTarget()},
-        );
-
-        // When React delivers a synthetic mouseenter
-        fireEvent(screen.getByTestId('target'), 'mouseEnter', {clientX: 0, clientY: 0});
-
-        // Then the tooltip is shown
-        expect(screen.getByTestId('tooltip-bubble')).toBeTruthy();
-
-        // When React delivers a synthetic mouseleave
-        fireEvent(screen.getByTestId('target'), 'mouseLeave', {});
-
-        // Then the tooltip is hidden again
         expect(screen.queryByTestId('tooltip-bubble')).toBeNull();
     });
 });

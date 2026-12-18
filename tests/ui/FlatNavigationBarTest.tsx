@@ -128,14 +128,12 @@ let mockOuterHoverOut: (() => void) | undefined;
 let mockInnerHoverIn: (() => void) | undefined;
 // Only the Account area reads its hover through a render function, so this flag drives just that area.
 let mockIsAccountAreaHovered = false;
-let mockIsAccountAreaHoverNative: boolean | undefined;
 type MockHoverableProps = {
     children: React.ReactNode | ((isHovered: boolean) => React.ReactNode);
     onHoverIn?: () => void;
     onHoverOut?: () => void;
-    shouldUseNativeHoverEvents?: boolean;
 };
-jest.mock('@components/Hoverable', () => ({children, onHoverIn, onHoverOut, shouldUseNativeHoverEvents}: MockHoverableProps) => {
+jest.mock('@components/Hoverable', () => ({children, onHoverIn, onHoverOut}: MockHoverableProps) => {
     if (onHoverOut) {
         mockOuterHoverOut = onHoverOut;
     }
@@ -145,7 +143,6 @@ jest.mock('@components/Hoverable', () => ({children, onHoverIn, onHoverOut, shou
     if (typeof children !== 'function') {
         return children;
     }
-    mockIsAccountAreaHoverNative = shouldUseNativeHoverEvents;
     return children(mockIsAccountAreaHovered);
 });
 jest.mock('@libs/actions/Session', () => ({
@@ -198,7 +195,6 @@ describe('FlatNavigationBar', () => {
         mockOuterHoverOut = undefined;
         mockInnerHoverIn = undefined;
         mockIsAccountAreaHovered = false;
-        mockIsAccountAreaHoverNative = undefined;
         mockInboxIndicator = NO_INDICATOR;
         mockWorkspacesIndicator = NO_INDICATOR;
         mockAccessibleDashboards = [CONST.INSIGHTS.DASHBOARD.SPEND, CONST.INSIGHTS.DASHBOARD.EFFICIENCY];
@@ -550,19 +546,6 @@ describe('FlatNavigationBar', () => {
 
             // Then the supportal row shows, so the agent can move up from Account onto it
             expect(mockSupportalItemProps?.isRowVisible).toBe(true);
-        });
-
-        it('tracks the Account area hover with native events', async () => {
-            // Given a support agent
-            await Onyx.merge(ONYXKEYS.ACCOUNT, {canSupportLogin: true});
-
-            // When the bar renders
-            renderBar(NAVIGATION_TABS.HOME);
-            await waitForBatchedUpdatesWithAct();
-
-            // Then the area listens on its own element, because the switcher's portal sits inside it in the React tree
-            // and synthetic events would leave the hover on, and Supportal showing, after the switcher closes
-            expect(mockIsAccountAreaHoverNative).toBe(true);
         });
 
         it('shows the supportal row while keyboard focus is on the Account area', async () => {
