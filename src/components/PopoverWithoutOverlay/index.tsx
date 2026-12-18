@@ -14,7 +14,7 @@ import {onModalDidClose, setCloseModal, willAlertModalBecomeVisible} from '@libs
 import CONST from '@src/CONST';
 import viewRef from '@src/types/utils/viewRef';
 
-import React, {useEffect} from 'react';
+import React, {useEffect, useRef} from 'react';
 import {View} from 'react-native';
 
 import type PopoverWithoutOverlayProps from './types';
@@ -44,6 +44,7 @@ function PopoverWithoutOverlay({
     const {windowWidth, windowHeight} = useWindowDimensions();
     const insets = useSafeAreaInsets();
     const hasVerticalBar = useHasVerticalBar();
+    const wasVisibleRef = useRef(false);
     const {modalStyle, modalContainerStyle, shouldAddTopSafeAreaMargin, shouldAddBottomSafeAreaMargin, shouldAddTopSafeAreaPadding, shouldAddBottomSafeAreaPadding} =
         StyleUtils.getModalStyles({
             type: CONST.MODAL.MODAL_TYPE.POPOVER,
@@ -62,6 +63,7 @@ function PopoverWithoutOverlay({
     useEffect(() => {
         let removeOnClose: () => void;
         if (isVisible) {
+            wasVisibleRef.current = true;
             onModalShow();
 
             onOpen?.({
@@ -72,7 +74,9 @@ function PopoverWithoutOverlay({
                 shouldCloseOnBrowserTabChange,
             });
             removeOnClose = setCloseModal(onClose ?? NOOP);
-        } else {
+        } else if (wasVisibleRef.current) {
+            // Mounting while hidden is not a hide, so the callbacks run only after the popover has been shown
+            wasVisibleRef.current = false;
             onModalHide();
             close(anchorRef);
             onModalDidClose();
