@@ -3,7 +3,7 @@
  * cannot disagree about what the group shows.
  */
 import {useSearchSelectionContext} from '@components/Search/SearchContext';
-import {getGroupCheckboxState, isRowChecked} from '@components/Search/selectionBuilders';
+import {getGroupCheckboxState} from '@components/Search/selectionBuilders';
 
 import type {TransactionListItemType} from './types';
 
@@ -25,26 +25,20 @@ function useGroupCheckboxState({groupKey, groupTransactions, groupCount}: GroupC
     return getGroupCheckboxState({groupKey, children: groupTransactions, selectedTransactions, excludedTransactions, areAllMatchingItemsSelected, groupCount});
 }
 
-/** The same, plus the group's rows stamped with the live selection, for the call sites that render those rows. */
+/** The same, plus the group's rows stamped with the parent key, for the call sites that render those rows. */
 function useGroupChildren({groupKey, groupTransactions, groupCount}: GroupCheckboxArgs): {
     transactions: TransactionListItemType[];
     isSelectAllChecked: boolean;
     isIndeterminate: boolean;
 } {
-    // Read once: the checkbox state and the stamp answer the same question of the same three values, and must not diverge.
     const {selectedTransactions, excludedTransactions, areAllMatchingItemsSelected} = useSearchSelectionContext();
     const params = {groupKey, children: groupTransactions, selectedTransactions, excludedTransactions, areAllMatchingItemsSelected, groupCount};
 
-    // Stamp the live selection and the parent key onto each row, which is how a row checks whether its group was excluded.
+    // Stamp only the parent key, which is how a row checks whether its group was excluded. The live selection is NOT
+    // stamped here: each row reads its own state via useRowSelection, so a selection change keeps these objects'
+    // identity and does not re-render every loaded row of the group.
     const transactions: TransactionListItemType[] = groupTransactions.map((transactionItem) => ({
         ...transactionItem,
-        isSelected: isRowChecked({
-            rowKey: transactionItem.keyForList,
-            parentGroupKey: groupKey,
-            selectedTransactions,
-            excludedTransactions,
-            areAllMatchingItemsSelected,
-        }),
         selectionGroupKey: groupKey,
     }));
 
