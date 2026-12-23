@@ -62,32 +62,29 @@ describe('useGroupChildren', () => {
         expect(result.current.transactions.every((transaction) => transaction.selectionGroupKey === GROUP_KEY)).toBe(true);
     });
 
-    it('stamps a row selected on its own as checked', () => {
+    it('does not stamp the live selection onto rows, which each read their own state through useRowSelection', () => {
+        // Given a selection that covers the first row
         mockSelectedTransactions.current = selectEntry(FIRST_CHILD_KEY);
+
+        // When the group derives its rows
         const {result} = renderGroupChildren();
-        expect(result.current.transactions.at(0)?.isSelected).toBe(true);
-        expect(result.current.transactions.at(1)?.isSelected).toBe(false);
+
+        // Then no row carries a stamped isSelected, because stamping the live selection would rebuild every row
+        // object on each selection change and re-render all loaded rows (the per-row read lives in useRowSelection)
+        expect(result.current.transactions.every((transaction) => !transaction.isSelected)).toBe(true);
     });
 
-    it('stamps every row as checked while select-all-matching covers them', () => {
-        mockAreAllMatchingItemsSelected.current = true;
-        const {result} = renderGroupChildren();
-        expect(result.current.transactions.every((transaction) => transaction.isSelected)).toBe(true);
-    });
+    it('keeps the rows identity across selection changes, so a toggle does not re-render every loaded row', () => {
+        // Given a group rendered with nothing selected
+        const {result, rerender} = renderGroupChildren();
+        const initialTransactions = result.current.transactions;
 
-    it('leaves an excluded row unstamped, even though the wider selection covers it', () => {
-        mockAreAllMatchingItemsSelected.current = true;
-        mockExcludedTransactions.current = selectEntry(FIRST_CHILD_KEY);
-        const {result} = renderGroupChildren();
-        expect(result.current.transactions.at(0)?.isSelected).toBe(false);
-        expect(result.current.transactions.at(1)?.isSelected).toBe(true);
-    });
+        // When the selection changes to cover the first row
+        mockSelectedTransactions.current = selectEntry(FIRST_CHILD_KEY);
+        rerender({});
 
-    it('leaves every row unstamped while the group itself is excluded, since that exclusion covers them all', () => {
-        mockAreAllMatchingItemsSelected.current = true;
-        mockExcludedTransactions.current = selectEntry(GROUP_KEY);
-        const {result} = renderGroupChildren();
-        expect(result.current.transactions.every((transaction) => transaction.isSelected)).toBe(false);
+        // Then the derived rows keep their identity, which is what lets unchanged rows skip re-rendering
+        expect(result.current.transactions).toBe(initialTransactions);
     });
 
     it('answers for a group carrying no rows from its own key, since there is nothing else to ask', () => {
