@@ -7,6 +7,7 @@ import TextInput from '@components/TextInput';
 
 import useAutoFocusInput from '@hooks/useAutoFocusInput';
 import useLocalize from '@hooks/useLocalize';
+import useMultilineInputKeyboardScroll from '@hooks/useMultilineInputKeyboardScroll';
 import usePolicy from '@hooks/usePolicy';
 import useThemeStyles from '@hooks/useThemeStyles';
 
@@ -25,6 +26,7 @@ import type SCREENS from '@src/SCREENS';
 import INPUT_IDS from '@src/types/form/RulesCustomForm';
 
 import React, {useState} from 'react';
+import {View} from 'react-native';
 
 type RulesCustomPageProps = PlatformStackScreenProps<SettingsNavigatorParamList, typeof SCREENS.WORKSPACE.RULES_CUSTOM>;
 
@@ -35,9 +37,11 @@ function RulesCustomPage({
 }: RulesCustomPageProps) {
     const policy = usePolicy(policyID);
 
-    const {inputCallbackRef} = useAutoFocusInput();
+    const {inputCallbackRef, inputRef} = useAutoFocusInput();
     const {translate} = useLocalize();
     const styles = useThemeStyles();
+    const {scrollViewRef, inputContainerRef, measureInputContainer, rememberScrollPosition, scrollToFocusedInput, resetScrollOnKeyboardReopen, scrollToInputAfterChange} =
+        useMultilineInputKeyboardScroll(inputRef);
 
     const [customRulesValue, setCustomRulesValue] = useState(() => Parser.htmlToMarkdown(policy?.customRules ?? ''));
 
@@ -69,26 +73,38 @@ function RulesCustomPage({
                     enabledWhenOffline
                     shouldHideFixErrorsAlert
                     addBottomSafeAreaPadding
+                    scrollViewRef={scrollViewRef}
+                    // The form scrolls to the rules input itself, so Android's own scroll to the focused child would move the page twice
+                    shouldScrollChildToFocus={false}
+                    onScroll={rememberScrollPosition}
                 >
                     <AutoGrowHeightInputContainer
                         shouldKeepMinimumHeight
                         style={styles.mb4}
                     >
                         {(maxAutoGrowHeight) => (
-                            <InputWrapper
-                                InputComponent={TextInput}
-                                inputID={INPUT_IDS.CUSTOM_RULES}
-                                label={translate('workspace.rules.customRules.title')}
-                                role={CONST.ROLE.PRESENTATION}
-                                value={customRulesValue}
-                                onChangeText={onChangeCustomRules}
-                                ref={inputCallbackRef}
-                                type="markdown"
-                                autoGrowHeight
-                                shouldSubmitForm
-                                maxLength={CONST.DESCRIPTION_LIMIT}
-                                maxAutoGrowHeight={maxAutoGrowHeight}
-                            />
+                            <View
+                                ref={inputContainerRef}
+                                onLayout={measureInputContainer}
+                            >
+                                <InputWrapper
+                                    InputComponent={TextInput}
+                                    inputID={INPUT_IDS.CUSTOM_RULES}
+                                    label={translate('workspace.rules.customRules.title')}
+                                    role={CONST.ROLE.PRESENTATION}
+                                    value={customRulesValue}
+                                    onChangeText={onChangeCustomRules}
+                                    onValueChange={scrollToInputAfterChange}
+                                    onFocus={scrollToFocusedInput}
+                                    onBlur={resetScrollOnKeyboardReopen}
+                                    ref={inputCallbackRef}
+                                    type="markdown"
+                                    autoGrowHeight
+                                    shouldSubmitForm
+                                    maxLength={CONST.DESCRIPTION_LIMIT}
+                                    maxAutoGrowHeight={maxAutoGrowHeight}
+                                />
+                            </View>
                         )}
                     </AutoGrowHeightInputContainer>
                 </FormProvider>

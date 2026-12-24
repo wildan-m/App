@@ -18,6 +18,7 @@ import useBeforeRemove from '@hooks/useBeforeRemove';
 import useConfirmModal from '@hooks/useConfirmModal';
 import useLoadPolicyCategories from '@hooks/useLoadPolicyCategories';
 import useLocalize from '@hooks/useLocalize';
+import useMultilineInputKeyboardScroll from '@hooks/useMultilineInputKeyboardScroll';
 import useOnyx from '@hooks/useOnyx';
 import usePermissions from '@hooks/usePermissions';
 import usePersonalDetailByLogin, {usePersonalDetailsByLogins} from '@hooks/usePersonalDetailByLogin';
@@ -154,6 +155,8 @@ function WorkspaceInviteMessageComponent({
 
     const [welcomeNote, setWelcomeNote] = useState<string>();
     const {inputCallbackRef, inputRef} = useAutoFocusInput();
+    const {scrollViewRef, inputContainerRef, measureInputContainer, rememberScrollPosition, scrollToFocusedInput, resetScrollOnKeyboardReopen, scrollToInputAfterChange} =
+        useMultilineInputKeyboardScroll(inputRef);
 
     const [invitedEmailsToAccountIDsDraft] = useOnyx(`${ONYXKEYS.COLLECTION.WORKSPACE_INVITE_MEMBERS_DRAFT}${policyID}`);
     const [workspaceInviteMessageDraft] = useOnyx(`${ONYXKEYS.COLLECTION.WORKSPACE_INVITE_MESSAGE_DRAFT}${policyID}`);
@@ -449,6 +452,10 @@ function WorkspaceInviteMessageComponent({
                     enabledWhenOffline
                     shouldHideFixErrorsAlert
                     addBottomSafeAreaPadding
+                    scrollViewRef={scrollViewRef}
+                    // The form scrolls to the message input itself, so Android's own scroll to the focused child would move the page twice
+                    shouldScrollChildToFocus={false}
+                    onScroll={rememberScrollPosition}
                 >
                     {(isInviteNewMemberStep || isWorkflowApprovalInviteRoute) && (
                         <Text style={[styles.textHeadlineLineHeightXXL, styles.mv3]}>{translate('workspace.card.issueNewCard.inviteNewMember')}</Text>
@@ -539,32 +546,40 @@ function WorkspaceInviteMessageComponent({
                         <View style={[styles.mb3]}>
                             <Text style={[styles.textSupportingNormal]}>{translate('workspace.inviteMessage.inviteMessagePrompt')}</Text>
                         </View>
-                        <InputWrapper
-                            InputComponent={TextInput}
-                            role={CONST.ROLE.PRESENTATION}
-                            inputID={INPUT_IDS.WELCOME_MESSAGE}
-                            label={translate('workspace.inviteMessage.personalMessagePrompt')}
-                            accessibilityLabel={translate('workspace.inviteMessage.personalMessagePrompt')}
-                            autoComplete="off"
-                            type="markdown"
-                            autoCorrect={false}
-                            autoGrowHeight
-                            maxAutoGrowHeight={variables.textInputAutoGrowMaxHeight}
-                            value={welcomeNote}
-                            onChangeText={(text: string) => {
-                                setWelcomeNote(text);
-                            }}
-                            ref={(element: AnimatedTextInputRef | null) => {
-                                if (!element) {
-                                    return;
-                                }
-                                if (!inputRef.current) {
-                                    updateMultilineInputRange(element);
-                                }
-                                inputCallbackRef(element);
-                            }}
-                            shouldSaveDraft
-                        />
+                        <View
+                            ref={inputContainerRef}
+                            onLayout={measureInputContainer}
+                        >
+                            <InputWrapper
+                                InputComponent={TextInput}
+                                role={CONST.ROLE.PRESENTATION}
+                                inputID={INPUT_IDS.WELCOME_MESSAGE}
+                                label={translate('workspace.inviteMessage.personalMessagePrompt')}
+                                accessibilityLabel={translate('workspace.inviteMessage.personalMessagePrompt')}
+                                autoComplete="off"
+                                type="markdown"
+                                autoCorrect={false}
+                                autoGrowHeight
+                                maxAutoGrowHeight={variables.textInputAutoGrowMaxHeight}
+                                value={welcomeNote}
+                                onChangeText={(text: string) => {
+                                    setWelcomeNote(text);
+                                }}
+                                onValueChange={scrollToInputAfterChange}
+                                onFocus={scrollToFocusedInput}
+                                onBlur={resetScrollOnKeyboardReopen}
+                                ref={(element: AnimatedTextInputRef | null) => {
+                                    if (!element) {
+                                        return;
+                                    }
+                                    if (!inputRef.current) {
+                                        updateMultilineInputRange(element);
+                                    }
+                                    inputCallbackRef(element);
+                                }}
+                                shouldSaveDraft
+                            />
+                        </View>
                         <PressableWithoutFeedback
                             sentryLabel={CONST.SENTRY_LABEL.WORKSPACE.INVITE_MESSAGE_PRIVACY_LINK}
                             onPress={openPrivacyURL}

@@ -15,6 +15,7 @@ import useBottomSafeSafeAreaPaddingStyle from '@hooks/useBottomSafeSafeAreaPaddi
 import useHeaderAreaHeight from '@hooks/useHeaderAreaHeight';
 import {useMemoizedLazyIllustrations} from '@hooks/useLazyAsset';
 import useLocalize from '@hooks/useLocalize';
+import useMultilineInputKeyboardScroll from '@hooks/useMultilineInputKeyboardScroll';
 import useOnyx from '@hooks/useOnyx';
 import usePolicy from '@hooks/usePolicy';
 import useThemeStyles from '@hooks/useThemeStyles';
@@ -106,6 +107,9 @@ function WorkspaceNewRoomPage({ref, policyID: lockedPolicyID}: WorkspaceNewRoomP
     const [writeCapability, setWriteCapability] = useState<ValueOf<typeof CONST.REPORT.WRITE_CAPABILITIES>>(CONST.REPORT.WRITE_CAPABILITIES.ALL);
     const visibilityDescription = translate(`newRoomPage.${visibility}Description`);
     const roomPageInputRef = useRef<AnimatedTextInputRef | null>(null);
+    const descriptionInputRef = useRef<AnimatedTextInputRef | null>(null);
+    const {scrollViewRef, inputContainerRef, measureInputContainer, rememberScrollPosition, scrollToFocusedInput, resetScrollOnKeyboardReopen, scrollToInputAfterChange} =
+        useMultilineInputKeyboardScroll(descriptionInputRef, isFocused);
 
     useImperativeHandle(ref, () => ({
         focus: () => roomPageInputRef.current?.focus(),
@@ -290,6 +294,10 @@ function WorkspaceNewRoomPage({ref, policyID: lockedPolicyID}: WorkspaceNewRoomP
                     onSubmit={submit}
                     enabledWhenOffline
                     addBottomSafeAreaPadding
+                    scrollViewRef={scrollViewRef}
+                    // The form scrolls to the description input itself, so Android's own scroll to the focused child would move the page twice
+                    shouldScrollChildToFocus={false}
+                    onScroll={rememberScrollPosition}
                 >
                     <View style={styles.mb5}>
                         <InputWrapper
@@ -299,9 +307,14 @@ function WorkspaceNewRoomPage({ref, policyID: lockedPolicyID}: WorkspaceNewRoomP
                             isFocused={isFocused}
                         />
                     </View>
-                    <View style={styles.mb5}>
+                    <View
+                        style={styles.mb5}
+                        ref={inputContainerRef}
+                        onLayout={measureInputContainer}
+                    >
                         <InputWrapper
                             InputComponent={TextInput}
+                            ref={descriptionInputRef}
                             inputID={INPUT_IDS.REPORT_DESCRIPTION}
                             label={translate('reportDescriptionPage.roomDescriptionOptional')}
                             accessibilityLabel={translate('reportDescriptionPage.roomDescriptionOptional')}
@@ -311,6 +324,9 @@ function WorkspaceNewRoomPage({ref, policyID: lockedPolicyID}: WorkspaceNewRoomP
                             autoCapitalize="none"
                             shouldInterceptSwipe
                             type="markdown"
+                            onValueChange={scrollToInputAfterChange}
+                            onFocus={scrollToFocusedInput}
+                            onBlur={resetScrollOnKeyboardReopen}
                         />
                     </View>
                     {isLocked ? (
