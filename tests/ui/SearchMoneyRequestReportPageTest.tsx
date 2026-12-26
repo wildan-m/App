@@ -23,7 +23,7 @@ import Log from '@libs/Log';
 import useClearReportActionDraftsOnReportChange from '@pages/inbox/report/useClearReportActionDraftsOnReportChange';
 import SearchMoneyRequestReportPage from '@pages/Search/SearchMoneyRequestReportPage';
 
-import {createTransactionThreadReport} from '@userActions/Report';
+import {createTransactionThreadReport, openReport} from '@userActions/Report';
 
 import CONST from '@src/CONST';
 import ONYXKEYS from '@src/ONYXKEYS';
@@ -110,6 +110,8 @@ const mockUseTransactionThreadReportID = useTransactionThreadReportID as jest.Mo
 const mockUseSearchResultsContext = useSearchResultsContext as jest.MockedFunction<typeof useSearchResultsContext>;
 const mockCreateTransactionThreadReport = createTransactionThreadReport as jest.MockedFunction<typeof createTransactionThreadReport>;
 
+const mockOpenReport = openReport as jest.MockedFunction<typeof openReport>;
+
 const mockReport: OnyxTypes.Report = {
     reportID: REPORT_ID,
     reportName: 'Test Expense Report',
@@ -127,6 +129,8 @@ const mockReportLoadingState: OnyxTypes.ReportLoadingState = {
     hasLoadingNewerReportActionsError: false,
     hasOnceLoadedReportActions: true,
 };
+
+let mockLastLoadRequestedAt: number | undefined;
 
 /** Builds a minimal reportAction fixture. The self-heal effect only reads reportActionID/actionName/originalMessage. */
 function buildReportAction(overrides: Partial<OnyxTypes.ReportAction> = {}): OnyxTypes.ReportAction {
@@ -214,7 +218,7 @@ function renderPage(options: RenderOptions) {
             return [parentReportLoadingState, {status: 'loaded'}];
         }
         if (key === `${ONYXKEYS.COLLECTION.RAM_ONLY_REPORT_LOADING_STATE}${REPORT_ID}`) {
-            return [mockReportLoadingState, {status: 'loaded'}];
+            return [{...mockReportLoadingState, lastLoadRequestedAt: mockLastLoadRequestedAt}, {status: 'loaded'}];
         }
         if (key === `${ONYXKEYS.COLLECTION.REPORT}${REPORT_ID}`) {
             return [report, {status: 'loaded'}];
@@ -232,7 +236,15 @@ function renderPage(options: RenderOptions) {
     return render(<SearchMoneyRequestReportPage {...props} />);
 }
 
+/** Finishes a report load requested now, so the page can tell whether the IOU action is really missing. */
+async function finishReportLoad(rerender: ReturnType<typeof renderPage>['rerender']) {
+    mockLastLoadRequestedAt = Date.now();
+    rerender(<SearchMoneyRequestReportPage {...pageProps} />);
+    await waitForBatchedUpdatesWithAct();
+}
+
 function setUpDefaultMocks() {
+    mockLastLoadRequestedAt = undefined;
     mockUseNetwork.mockReturnValue({isOffline: false});
     mockUseCurrentUserPersonalDetails.mockReturnValue({accountID: 1, login: 'test@example.com', email: 'test@example.com'} as ReturnType<typeof useCurrentUserPersonalDetails>);
     mockUsePersonalDetails.mockReturnValue({});
@@ -281,8 +293,9 @@ describe('SearchMoneyRequestReportPage (legacy transaction self-heal)', () => {
         await seedReportActions(REPORT_ID, [createdAction]);
         const transaction = buildTransaction('txn1', REPORT_ID);
 
-        renderPage({allReportTransactions: {[transaction.transactionID]: transaction}, reportActions: [createdAction]});
+        const {rerender} = renderPage({allReportTransactions: {[transaction.transactionID]: transaction}, reportActions: [createdAction]});
         await waitForBatchedUpdatesWithAct();
+        await finishReportLoad(rerender);
 
         expect(mockCreateTransactionThreadReport).toHaveBeenCalledWith(expect.objectContaining({transaction: expect.objectContaining({transactionID: 'txn1'})}));
     });
@@ -293,8 +306,9 @@ describe('SearchMoneyRequestReportPage (legacy transaction self-heal)', () => {
         await seedReportActions(REPORT_ID, [createdAction, submittedAction]);
         const transaction = buildTransaction('txn2', REPORT_ID);
 
-        renderPage({allReportTransactions: {[transaction.transactionID]: transaction}, reportActions: [createdAction, submittedAction]});
+        const {rerender} = renderPage({allReportTransactions: {[transaction.transactionID]: transaction}, reportActions: [createdAction, submittedAction]});
         await waitForBatchedUpdatesWithAct();
+        await finishReportLoad(rerender);
 
         expect(mockCreateTransactionThreadReport).toHaveBeenCalledWith(expect.objectContaining({transaction: expect.objectContaining({transactionID: 'txn2'})}));
     });
@@ -324,6 +338,52 @@ describe('SearchMoneyRequestReportPage (legacy transaction self-heal)', () => {
         expect(mockCreateTransactionThreadReport).not.toHaveBeenCalled();
     });
 
+    it('does not create a second IOU action when a new expense reaches the report before its IOU action', async () => {
+        // Given a new expense that is no longer pending, in a report that was loaded before the expense was created
+        const createdAction = buildReportAction({reportActionID: 'a1', actionName: CONST.REPORT.ACTIONS.TYPE.CREATED});
+        await seedReportActions(REPORT_ID, [createdAction]);
+        const transaction = buildTransaction('newTxn', REPORT_ID);
+        const allReportTransactions = {[transaction.transactionID]: transaction};
+        mockLastLoadRequestedAt = Date.now() - 1000;
+
+        const {rerender} = renderPage({allReportTransactions, reportActions: [createdAction]});
+        await waitForBatchedUpdatesWithAct();
+
+        // Then the page loads the report again and doesn't treat the expense as a legacy one
+        expect(mockOpenReport).toHaveBeenLastCalledWith(expect.objectContaining({reportID: REPORT_ID}));
+        expect(mockCreateTransactionThreadReport).not.toHaveBeenCalled();
+
+        // When that load returns the real IOU action
+        const iouAction = buildIOUAction('iou1', transaction.transactionID);
+        await seedReportActions(REPORT_ID, [createdAction, iouAction]);
+        mockUseTransactionThreadReportID.mockReturnValue({
+            isSingleExpenseTableView: false,
+            transactionThreadReportID: undefined,
+            effectiveTransactionThreadReportID: undefined,
+            reportActions: [iouAction, createdAction],
+        });
+        await finishReportLoad(rerender);
+
+        // Then no other IOU action is created
+        expect(mockCreateTransactionThreadReport).not.toHaveBeenCalled();
+    });
+
+    it('requests only one extra load while the IOU action of a transaction is missing', async () => {
+        const createdAction = buildReportAction({reportActionID: 'a1', actionName: CONST.REPORT.ACTIONS.TYPE.CREATED});
+        await seedReportActions(REPORT_ID, [createdAction]);
+        const transaction = buildTransaction('txn7', REPORT_ID);
+
+        const {rerender} = renderPage({allReportTransactions: {[transaction.transactionID]: transaction}, reportActions: [createdAction]});
+        await waitForBatchedUpdatesWithAct();
+        const callCount = mockOpenReport.mock.calls.length;
+
+        rerender(<SearchMoneyRequestReportPage {...pageProps} />);
+        await waitForBatchedUpdatesWithAct();
+
+        expect(mockOpenReport).toHaveBeenCalledTimes(callCount);
+        expect(mockCreateTransactionThreadReport).not.toHaveBeenCalled();
+    });
+
     it('picks the transaction matching the current report from the search snapshot, even when it is not the first key', async () => {
         const createdAction = buildReportAction({reportActionID: 'a1', actionName: CONST.REPORT.ACTIONS.TYPE.CREATED});
         await seedReportActions(REPORT_ID, [createdAction]);
@@ -339,8 +399,9 @@ describe('SearchMoneyRequestReportPage (legacy transaction self-heal)', () => {
         };
 
         // No transactions in the main collection, forcing the component to fall back to the snapshot.
-        renderPage({allReportTransactions: {}, reportActions: [createdAction], snapshotData});
+        const {rerender} = renderPage({allReportTransactions: {}, reportActions: [createdAction], snapshotData});
         await waitForBatchedUpdatesWithAct();
+        await finishReportLoad(rerender);
 
         expect(mockCreateTransactionThreadReport).toHaveBeenCalledWith(expect.objectContaining({transaction: expect.objectContaining({transactionID: 'correctTxn'})}));
     });
@@ -364,7 +425,7 @@ describe('SearchMoneyRequestReportPage (legacy transaction self-heal)', () => {
         // "created" while report was still undefined, this retry would never happen.
         mockUseOnyx.mockImplementation((key: string) => {
             if (key === `${ONYXKEYS.COLLECTION.RAM_ONLY_REPORT_LOADING_STATE}${REPORT_ID}`) {
-                return [mockReportLoadingState, {status: 'loaded'}];
+                return [{...mockReportLoadingState, lastLoadRequestedAt: mockLastLoadRequestedAt}, {status: 'loaded'}];
             }
             if (key === `${ONYXKEYS.COLLECTION.REPORT}${REPORT_ID}`) {
                 return [mockReport, {status: 'loaded'}];
@@ -379,6 +440,7 @@ describe('SearchMoneyRequestReportPage (legacy transaction self-heal)', () => {
         });
         rerender(<SearchMoneyRequestReportPage {...pageProps} />);
         await waitForBatchedUpdatesWithAct();
+        await finishReportLoad(rerender);
 
         expect(mockCreateTransactionThreadReport).toHaveBeenCalledWith(expect.objectContaining({transaction: expect.objectContaining({transactionID: 'txn5'})}));
     });

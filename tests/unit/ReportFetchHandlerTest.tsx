@@ -45,6 +45,7 @@ jest.mock('@hooks/useNetwork', () => ({
 }));
 
 const mockOpenReport = jest.fn<void, Parameters<typeof UserActionsReport.openReport>>();
+const mockCreateTransactionThreadReport = jest.fn<void, Parameters<typeof UserActionsReport.createTransactionThreadReport>>();
 const mockFlagReportNavigatedAway = jest.fn<void, Parameters<typeof UserActionsReport.flagReportNavigatedAway>>();
 const mockClearReportNavigatedAway = jest.fn<void, Parameters<typeof UserActionsReport.clearReportNavigatedAway>>();
 const mockUpdateLastVisitTime = jest.fn<void, Parameters<typeof UserActionsReport.updateLastVisitTime>>();
@@ -53,6 +54,9 @@ jest.mock('@userActions/Report', () => ({
     ...jest.requireActual<typeof UserActionsReport>('@userActions/Report'),
     openReport: (...args: Parameters<typeof UserActionsReport.openReport>) => {
         mockOpenReport(...args);
+    },
+    createTransactionThreadReport: (...args: Parameters<typeof UserActionsReport.createTransactionThreadReport>) => {
+        mockCreateTransactionThreadReport(...args);
     },
     flagReportNavigatedAway: (...args: Parameters<typeof UserActionsReport.flagReportNavigatedAway>) => {
         mockFlagReportNavigatedAway(...args);
@@ -93,6 +97,7 @@ function renderHandler(isInPreloadedTab = false, isHiddenPreMount = false) {
 describe('ReportFetchHandler', () => {
     beforeEach(async () => {
         mockOpenReport.mockClear();
+        mockCreateTransactionThreadReport.mockClear();
         mockFlagReportNavigatedAway.mockClear();
         mockClearReportNavigatedAway.mockClear();
         mockUpdateLastVisitTime.mockClear();
@@ -628,5 +633,69 @@ describe('ReportFetchHandler', () => {
         await waitForBatchedUpdates();
 
         expect(mockOpenReport).toHaveBeenCalledWith(expect.objectContaining({reportID: PUBLIC_ROOM_ID}));
+    });
+
+    describe('single expense without an IOU action', () => {
+        const TRANSACTION_ID = 'transaction1';
+        const LOADING_STATE_KEY = `${ONYXKEYS.COLLECTION.RAM_ONLY_REPORT_LOADING_STATE}${REPORT_ID}` as const;
+        const REPORT_ACTIONS_KEY = `${ONYXKEYS.COLLECTION.REPORT_ACTIONS}${REPORT_ID}` as const;
+
+        beforeEach(async () => {
+            await Onyx.multiSet({
+                [`${ONYXKEYS.COLLECTION.REPORT}${REPORT_ID}` as const]: {reportID: REPORT_ID, type: CONST.REPORT.TYPE.EXPENSE},
+                [REPORT_ACTIONS_KEY]: {
+                    created: {reportActionID: 'created', actionName: CONST.REPORT.ACTIONS.TYPE.CREATED, created: '2026-01-01 00:00:00.000'},
+                },
+                [`${ONYXKEYS.COLLECTION.TRANSACTION}${TRANSACTION_ID}` as const]: {
+                    transactionID: TRANSACTION_ID,
+                    reportID: REPORT_ID,
+                    amount: -100,
+                    currency: CONST.CURRENCY.USD,
+                    created: '2026-01-01',
+                    merchant: 'Test',
+                },
+                // The report was loaded before the expense was created
+                [LOADING_STATE_KEY]: {hasOnceLoadedReportActions: true, isLoadingInitialReportActions: false, lastLoadRequestedAt: Date.now() - 1000},
+            });
+            await waitForBatchedUpdates();
+        });
+
+        it('does not create another IOU action when the real one arrives with the next load', async () => {
+            renderHandler();
+            await waitForBatchedUpdates();
+
+            expect(mockOpenReport).toHaveBeenLastCalledWith(expect.objectContaining({reportID: REPORT_ID, reportActionID: undefined}));
+            expect(mockCreateTransactionThreadReport).not.toHaveBeenCalled();
+
+            await act(async () => {
+                await Onyx.merge(REPORT_ACTIONS_KEY, {
+                    iou: {
+                        reportActionID: 'iou',
+                        actionName: CONST.REPORT.ACTIONS.TYPE.IOU,
+                        created: '2026-01-01 00:00:01.000',
+                        childReportID: '99',
+                        originalMessage: {IOUTransactionID: TRANSACTION_ID, type: CONST.IOU.REPORT_ACTION_TYPE.CREATE, amount: 100, currency: CONST.CURRENCY.USD},
+                    },
+                });
+                await Onyx.merge(LOADING_STATE_KEY, {lastLoadRequestedAt: Date.now()});
+                await waitForBatchedUpdates();
+            });
+
+            expect(mockCreateTransactionThreadReport).not.toHaveBeenCalled();
+        });
+
+        it('creates the missing IOU action of a legacy expense once a new load confirms it does not exist', async () => {
+            renderHandler();
+            await waitForBatchedUpdates();
+            expect(mockCreateTransactionThreadReport).not.toHaveBeenCalled();
+
+            await act(async () => {
+                await Onyx.merge(LOADING_STATE_KEY, {lastLoadRequestedAt: Date.now()});
+                await waitForBatchedUpdates();
+            });
+
+            expect(mockCreateTransactionThreadReport).toHaveBeenCalledTimes(1);
+            expect(mockCreateTransactionThreadReport).toHaveBeenCalledWith(expect.objectContaining({transaction: expect.objectContaining({transactionID: TRANSACTION_ID})}));
+        });
     });
 });

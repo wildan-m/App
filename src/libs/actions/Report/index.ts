@@ -676,6 +676,12 @@ function getExpectedOpenReportResultID(request: AnyRequest): string | undefined 
     return isRecord(value) && typeof value.id === 'string' ? value.id : undefined;
 }
 
+/** The time this OpenReport was requested, read from its success data */
+function getOpenReportRequestedAt(request: AnyRequest): number | undefined {
+    const value: unknown = request.successData?.find((update) => typeof update.key === 'string' && update.key.startsWith(ONYXKEYS.COLLECTION.RAM_ONLY_REPORT_LOADING_STATE))?.value;
+    return isRecord(value) && typeof value.lastLoadRequestedAt === 'number' ? value.lastLoadRequestedAt : undefined;
+}
+
 // In a tab that isn't the leader, the leader sends OpenReport and applies the response only in its own memory, so the
 // RAM-only loading state never clears here. Settle it once the leader is done.
 onOngoingRequestFinishedByOtherTab((request, wasQueuedAgain) => {
@@ -704,7 +710,7 @@ onOngoingRequestFinishedByOtherTab((request, wasQueuedAgain) => {
     if (!linkedReportActionID) {
         // The leader retries a request it put back in the queue, so wait for it to finish
         if (!wasQueuedAgain) {
-            markLocalReportActionsAsLoaded(reportID);
+            markLocalReportActionsAsLoaded(reportID, getOpenReportRequestedAt(request));
         }
         return;
     }
@@ -2124,6 +2130,8 @@ function openReport(params: OpenReportActionParams) {
             value: {
                 hasOnceLoadedReportActions: true,
                 isLoadingInitialReportActions: false,
+                // A linked comment's page may not include every action, so it can't prove that an action is missing
+                ...(reportActionID ? {} : {lastLoadRequestedAt: Date.now()}),
             },
         },
     ];
@@ -7323,11 +7331,15 @@ function updateLoadingInitialReportAction(reportID: string | undefined, isLoadin
  * can be reconstructed after an app restart drops the stamp written at creation. Also used in a tab that isn't the
  * leader, once the leader tab has finished this tab's OpenReport.
  */
-function markLocalReportActionsAsLoaded(reportID: string | undefined) {
+function markLocalReportActionsAsLoaded(reportID: string | undefined, lastLoadRequestedAt?: number) {
     if (!isValidReportIDFromPath(reportID)) {
         return;
     }
-    Onyx.merge(`${ONYXKEYS.COLLECTION.RAM_ONLY_REPORT_LOADING_STATE}${reportID}`, {isLoadingInitialReportActions: false, hasOnceLoadedReportActions: true});
+    Onyx.merge(`${ONYXKEYS.COLLECTION.RAM_ONLY_REPORT_LOADING_STATE}${reportID}`, {
+        isLoadingInitialReportActions: false,
+        hasOnceLoadedReportActions: true,
+        ...(lastLoadRequestedAt ? {lastLoadRequestedAt} : {}),
+    });
 }
 
 /**

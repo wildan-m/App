@@ -16,6 +16,8 @@ import useReportTransactionsCollection from '@hooks/useReportTransactionsCollect
 import useResponsiveLayout from '@hooks/useResponsiveLayout';
 import useStallLogger from '@hooks/useStallLogger';
 
+import confirmMissingIOUAction from '@libs/confirmMissingIOUAction';
+import type {MissingIOUActionCheck} from '@libs/confirmMissingIOUAction';
 import getNonEmptyStringOnyxID from '@libs/getNonEmptyStringOnyxID';
 import {getAllNonDeletedTransactions} from '@libs/MoneyRequestReportUtils';
 import Navigation from '@libs/Navigation/Navigation';
@@ -61,7 +63,7 @@ import CONST from '@src/CONST';
 import ONYXKEYS from '@src/ONYXKEYS';
 import ROUTES from '@src/ROUTES';
 import SCREENS from '@src/SCREENS';
-import type {Transaction} from '@src/types/onyx';
+import type {ReportLoadingState, Transaction} from '@src/types/onyx';
 
 import {useIsFocused, useNavigation, useRoute} from '@react-navigation/native';
 import {guidedSetupAndTourStatusSelector} from '@selectors/Onboarding';
@@ -77,7 +79,7 @@ const defaultReportMetadata = {
     isOptimisticReport: false,
 };
 
-const defaultReportLoadingState = {
+const defaultReportLoadingState: ReportLoadingState = {
     hasOnceLoadedReportActions: false,
     isCreatingSupportTicket: false,
     isLoadingInitialReportActions: true,
@@ -123,6 +125,7 @@ function ReportFetchHandler() {
     const isAnonymousUser = useIsAnonymousUser();
     const prevIsAnonymousUser = useRef(false);
     const hasCreatedLegacyThreadRef = useRef(false);
+    const missingIOUActionCheckRef = useRef<MissingIOUActionCheck>(null);
     const didSubscribeToReportLeavingEvents = useRef(false);
     const joinedSecureLinkReportIDRef = useRef<string | undefined>(undefined);
     const hiddenPreMountFetchedRouteRef = useRef<Pick<ReportScreenRoute, 'key' | 'params'> | undefined>(undefined);
@@ -188,7 +191,7 @@ function ReportFetchHandler() {
     const onboardingSignal = introSelected ? `${introSelected.choice ?? ''}:${introSelected.inviteType ?? ''}:${isInviteOnboardingComplete ? 'complete' : 'pending'}` : '';
     const shouldDeferGuidedSetupOpenReport = !!isLoadingApp && (isRegularOnboardingPending || isPendingInviteOnboarding);
 
-    const fetchReport = useEffectEvent(() => {
+    const fetchReport = useEffectEvent((shouldIgnoreLinkedAction = false) => {
         // For a Submit-via-PDF secure access link, JoinReportViaSecureLink grants access and returns the report.
         // Calling the vanilla openReport before the join completes would 403 and latch the not-found page, so defer
         // to the join while the secureKey is still on the route. Once the join grants access the secureKey is cleared,
@@ -254,7 +257,7 @@ function ReportFetchHandler() {
             introSelected,
             conciergeChat,
             // A comment of another report can't be the cursor of this report's pages
-            reportActionID: transactionThreadReportIDFromRoute ? undefined : reportActionIDFromRoute,
+            reportActionID: transactionThreadReportIDFromRoute || shouldIgnoreLinkedAction ? undefined : reportActionIDFromRoute,
             participants: dmParticipants,
             personalDetails,
             hasReportActions,
@@ -674,6 +677,7 @@ function ReportFetchHandler() {
 
     useEffect(() => {
         hasCreatedLegacyThreadRef.current = false;
+        missingIOUActionCheckRef.current = null;
     }, [reportID]);
 
     // When opening IOU report for single transaction, we will create IOU action and transaction thread
@@ -682,6 +686,7 @@ function ReportFetchHandler() {
         // Skip if already created, coming from Search page, or thread already exists
         if (
             hasCreatedLegacyThreadRef.current ||
+            isInPreloadedTab ||
             route.name === SCREENS.RIGHT_MODAL.SEARCH_REPORT ||
             transactionThreadReport ||
             (transactionThreadReportID && transactionThreadReportID !== '0') ||
@@ -702,6 +707,11 @@ function ReportFetchHandler() {
         // - Transaction is pending addition (new transaction, not legacy)
         const iouAction = getIOUActionForReportID(reportID, transaction.transactionID);
         if (iouAction || transaction?.pendingAction === CONST.RED_BRICK_ROAD_PENDING_ACTION.ADD || !!transaction.linkedTrackedExpenseReportAction?.childReportID) {
+            return;
+        }
+
+        // The IOU action of a new expense can arrive after its transaction, so make sure the server doesn't have it either
+        if (!confirmMissingIOUAction(missingIOUActionCheckRef, transaction.transactionID, reportLoadingState?.lastLoadRequestedAt, () => fetchReport(true))) {
             return;
         }
 
@@ -737,8 +747,10 @@ function ReportFetchHandler() {
         reportID,
         route.name,
         reportLoadingState?.hasOnceLoadedReportActions,
+        reportLoadingState?.lastLoadRequestedAt,
         reportActions.length,
         conciergeChat,
+        isInPreloadedTab,
     ]);
 
     return null;

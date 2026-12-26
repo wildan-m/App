@@ -29,6 +29,8 @@ import useTransactionsAndViolationsForReport from '@hooks/useTransactionsAndViol
 import useTransactionThreadReportID from '@hooks/useTransactionThreadReportID';
 
 import {shouldHideBillReport} from '@libs/BillUtils';
+import confirmMissingIOUAction from '@libs/confirmMissingIOUAction';
+import type {MissingIOUActionCheck} from '@libs/confirmMissingIOUAction';
 import getNonEmptyStringOnyxID from '@libs/getNonEmptyStringOnyxID';
 import Log from '@libs/Log';
 import {getAllNonDeletedTransactions, shouldDisplayReportTableView} from '@libs/MoneyRequestReportUtils';
@@ -55,18 +57,19 @@ import {clearDeleteTransactionNavigateBackUrl, createTransactionThreadReport, op
 import CONST from '@src/CONST';
 import ONYXKEYS from '@src/ONYXKEYS';
 import SCREENS from '@src/SCREENS';
+import type {ReportLoadingState} from '@src/types/onyx';
 
 import {PortalHost} from '@gorhom/portal';
 import {useIsFocused} from '@react-navigation/native';
 import {guidedSetupAndTourStatusSelector} from '@selectors/Onboarding';
 import {fullPolicySnapshotLastModifiedSelector} from '@selectors/Policy';
-import React, {useEffect, useRef} from 'react';
+import React, {useEffect, useEffectEvent, useRef} from 'react';
 
 type SearchMoneyRequestPageProps =
     | PlatformStackScreenProps<RightModalNavigatorParamList, typeof SCREENS.RIGHT_MODAL.SEARCH_MONEY_REQUEST_REPORT>
     | PlatformStackScreenProps<RightModalNavigatorParamList, typeof SCREENS.RIGHT_MODAL.EXPENSE_REPORT>;
 
-const defaultReportLoadingState = {
+const defaultReportLoadingState: ReportLoadingState = {
     isLoadingInitialReportActions: true,
     isLoadingOlderReportActions: false,
     hasLoadingOlderReportActionsError: false,
@@ -171,6 +174,7 @@ function SearchMoneyRequestReportPage({route}: SearchMoneyRequestPageProps) {
 
     // Prevents creating duplicate transaction threads for legacy transactions
     const hasCreatedLegacyThreadRef = useRef(false);
+    const missingIOUActionCheckRef = useRef<MissingIOUActionCheck>(null);
 
     // Get transaction from search snapshot if not available in main collections
     let derivedValue;
@@ -209,6 +213,20 @@ function SearchMoneyRequestReportPage({route}: SearchMoneyRequestPageProps) {
     const isInitialMountRef = useRef(true);
     const prevReportIDFromRoute = usePrevious(reportIDFromRoute);
 
+    const loadReport = useEffectEvent(() => {
+        openReport({
+            reportID: reportIDFromRoute,
+            introSelected,
+            conciergeChat,
+            personalDetails,
+            hasReportActions,
+            currentUserAccountID,
+            isSelfTourViewed: guidedSetupAndTourStatus?.isSelfTourViewed,
+            hasCompletedGuidedSetupFlow: guidedSetupAndTourStatus?.hasCompletedGuidedSetupFlow,
+            fullPolicySnapshot: reportPolicyID && fullPolicySnapshotLastModified ? {policyID: reportPolicyID, lastModified: fullPolicySnapshotLastModified} : undefined,
+        });
+    });
+
     useEffect(() => {
         // Reset flag when reportID changes (screen stays mounted but navigates to different report)
         if (prevReportIDFromRoute !== reportIDFromRoute) {
@@ -236,17 +254,7 @@ function SearchMoneyRequestReportPage({route}: SearchMoneyRequestPageProps) {
             return;
         }
 
-        openReport({
-            reportID: reportIDFromRoute,
-            introSelected,
-            conciergeChat,
-            personalDetails,
-            hasReportActions,
-            currentUserAccountID,
-            isSelfTourViewed: guidedSetupAndTourStatus?.isSelfTourViewed,
-            hasCompletedGuidedSetupFlow: guidedSetupAndTourStatus?.hasCompletedGuidedSetupFlow,
-            fullPolicySnapshot: reportPolicyID && fullPolicySnapshotLastModified ? {policyID: reportPolicyID, lastModified: fullPolicySnapshotLastModified} : undefined,
-        });
+        loadReport();
         isInitialMountRef.current = false;
 
         // oneTransactionID dependency handles the case when deleting a transaction:
@@ -261,6 +269,7 @@ function SearchMoneyRequestReportPage({route}: SearchMoneyRequestPageProps) {
 
     useEffect(() => {
         hasCreatedLegacyThreadRef.current = false;
+        missingIOUActionCheckRef.current = null;
 
         return () => {
             // Cancel this report's pending send-message spans to prevent orphaned spans when navigating away
@@ -307,6 +316,11 @@ function SearchMoneyRequestReportPage({route}: SearchMoneyRequestPageProps) {
             return;
         }
 
+        // The IOU action of a new expense can arrive after its transaction, so make sure the server doesn't have it either
+        if (!confirmMissingIOUAction(missingIOUActionCheckRef, transaction.transactionID, reportLoadingState?.lastLoadRequestedAt, () => loadReport())) {
+            return;
+        }
+
         hasCreatedLegacyThreadRef.current = true;
 
         const violations = allReportViolations[transaction.transactionID] ?? snapshotViolations;
@@ -338,6 +352,7 @@ function SearchMoneyRequestReportPage({route}: SearchMoneyRequestPageProps) {
         reportIDFromRoute,
         reportLoadingState?.hasOnceLoadedReportActions,
         reportLoadingState?.isLoadingInitialReportActions,
+        reportLoadingState?.lastLoadRequestedAt,
         snapshot,
         snapshotTransaction,
         snapshotViolations,

@@ -10,6 +10,9 @@ type ReportLoadingState = {
     /** Whether the user has successfully opened a report at least once in this session */
     hasOnceLoadedReportActions?: boolean;
 
+    /** Client time at which the last successful load of the report's own page (not a linked comment's page) was requested */
+    lastLoadRequestedAt?: number;
+
     isLoadingNewerReportActions?: boolean;
     hasLoadingNewerReportActionsError?: boolean;
     isLoadingOlderReportActions?: boolean;

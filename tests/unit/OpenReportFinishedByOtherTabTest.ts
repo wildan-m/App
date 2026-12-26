@@ -94,6 +94,23 @@ describe('OpenReport finished in another tab', () => {
         expect(await getOnyxValue(LOADING_STATE_KEY)).toEqual({isLoadingInitialReportActions: false, hasOnceLoadedReportActions: true});
     });
 
+    it('keeps the time the load was requested', async () => {
+        // Given this tab queued OpenReport, and its success data has the time it was requested
+        await Onyx.merge(LOADING_STATE_KEY, {isLoadingInitialReportActions: true});
+        await waitForBatchedUpdates();
+        const successUpdate: OnyxUpdate<typeof ONYXKEYS.COLLECTION.RAM_ONLY_REPORT_LOADING_STATE> = {
+            onyxMethod: Onyx.METHOD.MERGE,
+            key: LOADING_STATE_KEY,
+            value: {lastLoadRequestedAt: CREATED},
+        };
+
+        // When the leader finishes it
+        await finishRequestByOtherTab({...buildOpenReportRequest(73), successData: [successUpdate]});
+
+        // Then this tab can also tell which actions that load covers
+        expect(await getOnyxValue(LOADING_STATE_KEY)).toEqual({isLoadingInitialReportActions: false, hasOnceLoadedReportActions: true, lastLoadRequestedAt: CREATED});
+    });
+
     it('leaves a report this tab is not loading untouched', async () => {
         // Given this tab never asked for the report
 

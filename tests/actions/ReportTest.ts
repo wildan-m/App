@@ -2318,6 +2318,36 @@ describe('actions/Report', () => {
         await waitForBatchedUpdates();
     });
 
+    it('openReport records when the load was requested, except when it loads a linked comment', async () => {
+        const REPORT_ID = '110658001';
+        const loadingStateKey = `${ONYXKEYS.COLLECTION.RAM_ONLY_REPORT_LOADING_STATE}${REPORT_ID}` as const;
+        const params = {
+            conciergeChat: undefined,
+            hasReportActions: true,
+            reportID: REPORT_ID,
+            introSelected: undefined,
+            hasCompletedGuidedSetupFlow: undefined,
+            currentUserAccountID: 1,
+        };
+        global.fetch = TestHelper.getGlobalFetchMock();
+
+        // When the report is loaded around a linked comment
+        Report.openReport({...params, reportActionID: '1'});
+        await waitForBatchedUpdates();
+
+        // Then the load is not recorded, because that page may leave out other actions
+        expect(await getOnyxValue(loadingStateKey)).toEqual(expect.objectContaining({hasOnceLoadedReportActions: true}));
+        expect((await getOnyxValue(loadingStateKey))?.lastLoadRequestedAt).toBeUndefined();
+
+        // When the report itself is loaded
+        const requestedAfter = Date.now();
+        Report.openReport(params);
+        await waitForBatchedUpdates();
+
+        // Then the time of the request is recorded
+        expect((await getOnyxValue(loadingStateKey))?.lastLoadRequestedAt).toBeGreaterThanOrEqual(requestedAfter);
+    });
+
     it('markLocalReportActionsAsLoaded settles the initial-load state for an optimistic report', async () => {
         const REPORT_ID = '96925001';
 
