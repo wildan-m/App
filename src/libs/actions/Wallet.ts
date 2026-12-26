@@ -118,6 +118,8 @@ function verifyIdentity(parameters: VerifyIdentityParams) {
             key: ONYXKEYS.RAM_ONLY_WALLET_ONFIDO,
             value: {
                 isLoading: true,
+                // The token is used up by this submission. Keeping it would start Onfido again as soon as isLoading is reset.
+                sdkToken: null,
                 errors: null,
                 fixableErrors: null,
             },
