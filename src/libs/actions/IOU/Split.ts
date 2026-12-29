@@ -635,6 +635,7 @@ function startSplitBill({
     const parsedComment = getParsedComment(comment);
     // An entered amount means the user filled the details in themselves, so, like a non-split scan, the optimistic split shows them instead of a scanning receipt.
     const hasEnteredDetails = amount !== undefined;
+    const isScanWithoutDetails = !!receipt?.source && !hasEnteredDetails;
 
     // ReportID is -2 (aka "deleted") on the group transaction
     const splitTransaction = buildOptimisticTransaction({
@@ -794,6 +795,8 @@ function startSplitBill({
             key: `${ONYXKEYS.COLLECTION.TRANSACTION}${splitTransaction.transactionID}`,
             value: {
                 errors: getMicroSecondOnyxErrorWithTranslationKey('iou.error.genericCreateFailureMessage'),
+                // The scan result can't arrive for a split that was never created, so end the scanning state here.
+                ...(isScanWithoutDetails && {receipt: {state: CONST.IOU.RECEIPT_STATE.SCAN_FAILED}}),
             },
         },
         {

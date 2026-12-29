@@ -23,7 +23,7 @@ import {rand64} from '@libs/NumberUtils';
 import {getIOUActionForReportID, getIOUActionForTransactionID, getOriginalMessage, isActionOfType, isAddCommentAction, isDeletedAction, isMoneyRequestAction} from '@libs/ReportActionsUtils';
 import {buildOptimisticIOUReportAction, getAncestors, getParsedComment, getReportOrDraftReport} from '@libs/ReportUtils';
 import * as SearchQueryUtils from '@libs/SearchQueryUtils';
-import {getAmount} from '@libs/TransactionUtils';
+import {getAmount, hasMissingSmartscanFields, isScanning} from '@libs/TransactionUtils';
 import * as TransactionUtils from '@libs/TransactionUtils/getUpdatedTransaction';
 
 import updateSplitTransactionsFromSplitExpensesFlow from '@pages/iou/updateSplitTransactionsFromSplitExpensesFlow';
@@ -1452,6 +1452,24 @@ describe('split expense', () => {
         expect(splitTransaction?.modifiedAmount).toBe(transactionBeforeCompleting?.modifiedAmount);
         expect(splitTransaction?.modifiedCurrency).toBe(transactionBeforeCompleting?.modifiedCurrency);
         expect(splitTransaction?.receipt?.state).toBe(CONST.IOU.RECEIPT_STATE.SCAN_READY);
+    });
+
+    it('should stop showing the split as scanning when starting it fails', async () => {
+        // Given a scan split whose StartSplitBill request is still pending
+        const {splitTransaction: startedSplitTransaction} = await startScanSplitWhilePaused('1');
+        expect(isScanning(startedSplitTransaction)).toBe(true);
+
+        // When the request fails
+        mockFetch?.fail?.();
+        await mockFetch?.resume?.();
+        await waitForBatchedUpdates();
+
+        // Then the receipt is marked as failed, so the preview asks for the missing amount instead of showing a scan that never ends
+        const splitTransaction = await getOnyxValue(`${ONYXKEYS.COLLECTION.TRANSACTION}${startedSplitTransaction?.transactionID}`);
+        expect(splitTransaction?.errors).toBeTruthy();
+        expect(splitTransaction?.receipt?.state).toBe(CONST.IOU.RECEIPT_STATE.SCAN_FAILED);
+        expect(isScanning(splitTransaction)).toBe(false);
+        expect(hasMissingSmartscanFields(splitTransaction, undefined)).toBe(true);
     });
 
     it('should roll the split back to the unmodified transaction it is given when completing it fails', async () => {
