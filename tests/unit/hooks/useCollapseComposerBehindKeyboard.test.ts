@@ -14,6 +14,7 @@ type CollapseReaction = {prepare: () => boolean; react: (isCovered: boolean, was
 
 const COMPOSER_TAG = 1;
 const INLINE_FIELD_TAG = 2;
+const UNKNOWN_INPUT_TAG = -1;
 const FOOTER_HEIGHT = 50;
 
 // The composers the UI thread was told about. It learns of a composer later than the JS thread does.
@@ -225,6 +226,26 @@ describe('useCollapseComposerBehindKeyboard (native)', () => {
 
         // Then the composer is back at once too
         expect(footer.getMarginBottom()).toBe(0);
+    });
+
+    it.each([
+        {input: 'the composer', tag: COMPOSER_TAG, marginBottom: 0},
+        {input: 'an inline field', tag: INLINE_FIELD_TAG, marginBottom: -FOOTER_HEIGHT},
+    ])('keeps its decision for $input when the keyboard is shown again for an unknown input', ({tag, marginBottom}) => {
+        // Given the keyboard fully open for that input
+        const footer = renderCollapse();
+        playKeyboardFrame('onStart', 1, tag);
+        emitKeyboardWillShow(tag);
+        playKeyboardFrame('onEnd', 1, tag);
+        expect(footer.getMarginBottom()).toBe(marginBottom);
+
+        // When iOS shows the keyboard again while the device unlocks, before the focused input can be looked up
+        playKeyboardFrame('onStart', 1, UNKNOWN_INPUT_TAG);
+        emitKeyboardWillShow(UNKNOWN_INPUT_TAG);
+        playKeyboardFrame('onEnd', 1, UNKNOWN_INPUT_TAG);
+
+        // Then the composer stays where it was, because the same input still has the keyboard
+        expect(footer.getMarginBottom()).toBe(marginBottom);
     });
 
     it('ignores a footer height that differs by one device pixel', () => {

@@ -16,6 +16,9 @@ import {scheduleOnRN} from 'react-native-worklets';
 
 import type UseCollapseComposerBehindKeyboard from './types';
 
+/** The target the keyboard's events carry when the library can't tell which input is focused, like while iOS unlocks */
+const UNKNOWN_INPUT_TAG = -1;
+
 const useCollapseComposerBehindKeyboard: UseCollapseComposerBehindKeyboard = () => {
     const footerHeight = useSharedValue(0);
     // The JS thread compares against this rather than the shared value, which it would have to read back from the UI thread
@@ -33,6 +36,9 @@ const useCollapseComposerBehindKeyboard: UseCollapseComposerBehindKeyboard = () 
     useEffect(() => {
         const subscription = KeyboardEvents.addListener('keyboardWillShow', (event) => {
             syncComposerTags();
+            if (event.target === UNKNOWN_INPUT_TAG) {
+                return;
+            }
             isCollapsing.set(!isComposerTag(event.target));
         });
         return () => subscription.remove();
@@ -50,7 +56,8 @@ const useCollapseComposerBehindKeyboard: UseCollapseComposerBehindKeyboard = () 
                 // or above 1. The keyboard stays fully open instead, so the composer moves at once rather than when the
                 // keyboard stops.
                 isKeyboardMovingBetweenInputs.set(willKeyboardBeOpen && keyboardProgress.get() === 1);
-                if (willKeyboardBeOpen) {
+                // An unknown target says nothing about who has the keyboard, so the last decision stands
+                if (willKeyboardBeOpen && event.target !== UNKNOWN_INPUT_TAG) {
                     isCollapsing.set(!isSyncedComposerTag(event.target));
                 }
             },
