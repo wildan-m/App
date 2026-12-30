@@ -30,7 +30,6 @@ import Onyx from 'react-native-onyx';
 import {measureRenders} from 'reassure';
 
 import * as TestHelper from '../utils/TestHelper';
-import waitForBatchedUpdatesWithAct from '../utils/waitForBatchedUpdatesWithAct';
 
 jest.mock('@src/components/ConfirmedRoute.tsx');
 jest.mock('@src/libs/Log');
@@ -55,6 +54,8 @@ const WRITES_PER_SCENARIO = 10;
 const UNRELATED_ACCOUNT_ID = 999999;
 const MEMBER_COUNT = 200;
 const FIRST_MEMBER_ACCOUNT_ID = 1001;
+// Long enough for the list to finish loading, and short of the page's one-second mount timers
+const LIST_SETTLE_TIME = 100;
 
 const Stack = createPlatformStackNavigator<DomainSplitNavigatorParamList>();
 
@@ -124,6 +125,12 @@ const wideLayout: ResponsiveLayoutResult = {
     isInLandscapeMode: false,
 };
 
+const settleList = async () => {
+    await act(async () => {
+        await jest.advanceTimersByTimeAsync(LIST_SETTLE_TIME);
+    });
+};
+
 // Reassure runs the scenario several times against one seeded Onyx, so every run writes names that don't exist yet
 let run = 0;
 const renameUnrelatedUser = async () => {
@@ -155,9 +162,12 @@ beforeEach(async () => {
         });
         await Onyx.merge(ONYXKEYS.PERSONAL_DETAILS_LIST, personalDetails);
     });
+    // The page commits once more when its one-second mount timers fire. On the real clock a slow runner can reach them during the writes.
+    jest.useFakeTimers({doNotFake: ['nextTick', 'setImmediate', 'performance']});
 });
 
 afterEach(async () => {
+    jest.useRealTimers();
     await act(async () => {
         await Onyx.clear();
     });
@@ -167,11 +177,11 @@ afterEach(async () => {
 test('[DomainMembersPage] should not re-render the members page when a user outside the domain is renamed', async () => {
     const scenario = async () => {
         // Given the members page of a verified domain with 200 members has rendered
-        await waitForBatchedUpdatesWithAct();
+        await settleList();
         await screen.findAllByText('Member 1 User');
 
         // And the list has finished its follow-up commits, so they don't count as caused by the writes
-        await waitForBatchedUpdatesWithAct();
+        await settleList();
 
         // When a user who is not a domain member is renamed 10 times
         const pageCommitCountBeforeWrites = pageCommitCount;
