@@ -23,6 +23,9 @@ jest.mock('@libs/Visibility', () => ({__esModule: true, default: {isVisible: jes
 jest.mock('@userActions/AppUpdate/updateApp', () => ({__esModule: true, default: jest.fn()}));
 jest.mock('@libs/ExperienceCookie', () => ({isSharedProductHost: jest.fn(() => false), readExperienceCookie: jest.fn(() => undefined)}));
 
+const mockPreload = jest.fn(() => Promise.resolve());
+jest.mock('@lottiefiles/dotlottie-web', () => ({DotLottie: {preload: () => mockPreload()}}));
+
 let mockIsInProduction = false;
 jest.mock('@src/CONFIG', () => ({
     __esModule: true,
@@ -118,6 +121,7 @@ describe('dotlottie WASM binary', () => {
     beforeEach(() => {
         jest.spyOn(AppRegistry, 'runApplication').mockImplementation(() => {});
         jest.mocked(setWasmUrl).mockClear();
+        mockPreload.mockClear();
     });
 
     afterEach(() => {
@@ -135,6 +139,36 @@ describe('dotlottie WASM binary', () => {
         expect(setWasmUrl).toHaveBeenCalledTimes(1);
         expect(setWasmUrl).toHaveBeenCalledWith(CONST.DOTLOTTIE_WASM_URL);
         expect(jest.mocked(setWasmUrl).mock.invocationCallOrder.at(0)).toBeLessThan(runApplication.mock.invocationCallOrder.at(0) ?? 0);
+    });
+
+    it('is preloaded from that URL once the app has started', () => {
+        // Given web startup, where the player would otherwise be downloaded only when the first animation mounts
+        const runApplication = jest.mocked(AppRegistry.runApplication);
+
+        // When web setup starts the app
+        platformSetup();
+
+        // Then the player is preloaded once, after its URL is set and the app has started
+        const preloadOrder = mockPreload.mock.invocationCallOrder.at(0) ?? 0;
+        expect(mockPreload).toHaveBeenCalledTimes(1);
+        expect(jest.mocked(setWasmUrl).mock.invocationCallOrder.at(0)).toBeLessThan(preloadOrder);
+        expect(runApplication.mock.invocationCallOrder.at(0)).toBeLessThan(preloadOrder);
+    });
+
+    it('does not break startup when it fails to preload', async () => {
+        // Given a player that can't be downloaded, for example because the user is offline
+        const preload = Promise.reject(new Error('WASM loading failed from all sources.'));
+        // Without a handler of our own, a missing one in web setup would crash Jest instead of failing this test
+        preload.catch(() => {});
+        const catchError = jest.spyOn(preload, 'catch');
+        mockPreload.mockReturnValueOnce(preload);
+
+        // When web setup starts the app
+        platformSetup();
+
+        // Then the failure is handled, so it isn't reported as an unhandled rejection
+        expect(catchError).toHaveBeenCalledTimes(1);
+        await expect(catchError.mock.results.at(0)?.value).resolves.toBeUndefined();
     });
 });
 

@@ -16,6 +16,7 @@ import CONST from '@src/CONST';
 import type {AppRegistry as WebAppRegistry} from 'react-native-web';
 
 import {setWasmUrl} from '@lottiefiles/dotlottie-react';
+import {DotLottie} from '@lottiefiles/dotlottie-web';
 import {AppRegistry} from 'react-native';
 
 import type PlatformSpecificUpdater from './types';
@@ -130,6 +131,11 @@ export default function () {
     // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- on web `react-native` resolves to react-native-web, whose AppRegistry takes a DOM node
     (AppRegistry.runApplication as unknown as (typeof WebAppRegistry)['runApplication'])(Config.APP_NAME, {
         rootTag,
+    });
+
+    // Animations stay blank until this player is loaded, so load it during the splash screen. It runs after the app starts so it doesn't compete with the main bundle.
+    DotLottie.preload().catch(() => {
+        // Soft-fail: dotlottie logs the error and tries again when the next animation mounts
     });
 
     // When app loads, get current version (production only)
