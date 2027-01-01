@@ -638,6 +638,8 @@ function startSplitBill({
     const parsedComment = getParsedComment(comment);
     // An entered amount means the user filled the details in themselves, so, like a non-split scan, the optimistic split shows them instead of a scanning receipt.
     const hasEnteredDetails = amount !== undefined;
+    // The server rejects entered details without a merchant, so a blank one goes out as the placeholder. Nothing is sent when SmartScan has to read it.
+    const enteredMerchant = hasEnteredDetails ? merchant?.trim() || CONST.TRANSACTION.PARTIAL_TRANSACTION_MERCHANT : undefined;
 
     // ReportID is -2 (aka "deleted") on the group transaction
     const splitTransaction = buildOptimisticTransaction({
@@ -646,7 +648,7 @@ function startSplitBill({
             currency,
             reportID: CONST.REPORT.SPLIT_REPORT_ID,
             comment: parsedComment,
-            merchant: merchant ?? CONST.TRANSACTION.PARTIAL_TRANSACTION_MERCHANT,
+            merchant: enteredMerchant ?? CONST.TRANSACTION.PARTIAL_TRANSACTION_MERCHANT,
             created,
             receipt,
             receiptState: hasEnteredDetails ? CONST.IOU.RECEIPT_STATE.OPEN : undefined,
@@ -974,7 +976,7 @@ function startSplitBill({
         tag,
         currency,
         amount,
-        merchant,
+        merchant: enteredMerchant,
         created,
         isFromGroupDM: !existingSplitChatReport,
         billable,

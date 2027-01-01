@@ -2146,6 +2146,53 @@ describe('startSplitBill', () => {
         expect(splitTransaction?.receipt?.state).toBe(CONST.IOU.RECEIPT_STATE.OPEN);
     });
 
+    it.each([
+        {
+            name: 'sends the placeholder merchant when the amount and date are entered without one',
+            entered: {amount: 3000, created: '2026-09-01'},
+            expectedMerchant: CONST.TRANSACTION.PARTIAL_TRANSACTION_MERCHANT,
+        },
+        {
+            name: 'sends the placeholder merchant when the entered merchant is blank',
+            entered: {amount: 3000, merchant: '', created: '2026-09-01'},
+            expectedMerchant: CONST.TRANSACTION.PARTIAL_TRANSACTION_MERCHANT,
+        },
+        {name: 'leaves the amount, merchant and date to SmartScan when nothing is entered', entered: {}, expectedMerchant: undefined},
+    ])('$name', async ({entered, expectedMerchant}) => {
+        // Given a scan split in a chat that does not require a merchant
+        const writeWhenReadySpy = jest.spyOn(APIlib, 'writeWhenReady');
+
+        // When the split is started with only the details the user entered
+        startSplitBill({
+            isFirstSplitInBatch: true,
+            getCurrencyDecimals: getCurrencyDecimalsLocal,
+            participants: [{accountID: 987331, login: 'no-merchant@test.com'}],
+            currentUserLogin: currentUserPersonalDetails.login ?? '',
+            currentUserAccountID: currentUserPersonalDetails.accountID,
+            comment: '',
+            receipt: {source: 'file://receipt.jpg'},
+            category: undefined,
+            tag: undefined,
+            currency: CONST.CURRENCY.USD,
+            ...entered,
+            taxCode: '',
+            taxAmount: 0,
+            optimisticSplitChatReportID: 'optimistic-no-merchant-chat',
+            policyRecentlyUsedTags: undefined,
+            quickAction: {},
+            policyRecentlyUsedCurrencies: [],
+            participantsPolicyTags: {},
+            delegateAccountID: undefined,
+            formatPhoneNumber,
+        });
+        await waitForBatchedUpdates();
+
+        // Then the merchant goes out whenever the amount and date do, because the server rejects the split without it
+        const startSplitBillCall = writeWhenReadySpy.mock.calls.find(([command]) => command === WRITE_COMMANDS.START_SPLIT_BILL);
+        writeWhenReadySpy.mockRestore();
+        expect(startSplitBillCall?.[1]).toEqual(expect.objectContaining({amount: entered.amount, merchant: expectedMerchant, created: entered.created}));
+    });
+
     it('builds the group split chat under the UI-provided optimisticSplitChatReportID for multiple participants', async () => {
         const participants: IOUParticipant[] = [
             {accountID: 987322, login: 'brand-new-group-1@test.com'},
