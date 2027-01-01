@@ -124,6 +124,18 @@ function getReceiptPages(receipt: OnyxEntry<Receipt>): ReceiptPage[] {
     ];
 }
 
+/** Returns the receipt's source once the server holds the file, and undefined while it is still a local file. */
+function getRemoteReceiptSource(receipt: OnyxEntry<Receipt>): string | undefined {
+    const source = receipt?.source;
+    return typeof source === 'string' && !!source && !isLocalFileUtils(source) ? source : undefined;
+}
+
+/** Whether the receipt was replaced on another device, so the preserved local file shows the old receipt. */
+function isPreservedReceiptStale(receipt: OnyxEntry<Receipt>): boolean {
+    const remoteSource = getRemoteReceiptSource(receipt);
+    return !!receipt?.localSource && !!receipt.localSourcePairedWith && !!remoteSource && receipt.localSourcePairedWith !== remoteSource;
+}
+
 /**
  * Whether the confirmation page can offer to add another page to a draft receipt. Only a photo from the in-app camera
  * can grow, and only when it is the one receipt in the flow, since rapid fire turns every photo into its own expense.
@@ -132,5 +144,5 @@ function canAddReceiptPage(receipt: OnyxEntry<Receipt>, draftReceiptCount: numbe
     return !!receipt?.cameraMode && draftReceiptCount <= 1 && getReceiptPages(receipt).length < CONST.RECEIPT.MAX_PAGES;
 }
 
-export {getThumbnailAndImageURIs, shouldValidateFile, constructReceiptSourceFromFilename, getReceiptPages, canAddReceiptPage};
+export {getThumbnailAndImageURIs, shouldValidateFile, constructReceiptSourceFromFilename, getReceiptPages, canAddReceiptPage, getRemoteReceiptSource, isPreservedReceiptStale};
 export type {ThumbnailAndImageURI};

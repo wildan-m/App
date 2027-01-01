@@ -3,6 +3,7 @@ import {fireEvent, render, screen} from '@testing-library/react-native';
 import type {ReceiptImageProps} from '@components/ReceiptImage';
 import ReportActionItemImage from '@components/ReportActionItem/ReportActionItemImage';
 
+import ReceiptStorage from '@libs/ReceiptStorage';
 import {getThumbnailAndImageURIs} from '@libs/ReceiptUtils';
 
 import CONST from '@src/CONST';
@@ -228,5 +229,30 @@ describe('ReportActionItemImage', () => {
 
         // Then navigation works as before
         expect(mockDeferReceiptNavigation).toHaveBeenCalledTimes(1);
+    });
+
+    it('shows the server receipt once the preserved local file belongs to a replaced receipt', () => {
+        // Given a scan whose preserved local file is paired with the remote receipt it was uploaded as
+        const localSource = 'file:///receipts/scan.jpg';
+        const originalSource = 'https://www.expensify.com/receipts/w_original.jpg';
+        const replacedSource = 'https://www.expensify.com/receipts/w_replaced.jpg';
+        ReceiptStorage.retain(localSource);
+        const receipt = {source: originalSource, localSource, localSourcePairedWith: originalSource, filename: 'scan.jpg', state: CONST.IOU.RECEIPT_STATE.OPEN};
+        const scanOverrides = {iouRequestType: CONST.IOU.REQUEST_TYPE.SCAN, comment: {}, pendingFields: {}};
+        const view = renderImage(buildTransaction({...scanOverrides, receipt}));
+        expect(screen.getByTestId('receipt-image')).toHaveProp('source', {uri: localSource});
+
+        // When an admin replaces the receipt on another device, which changes only the remote source here
+        const replacedTransaction = buildTransaction({...scanOverrides, receipt: {...receipt, source: replacedSource}});
+        view.rerender(
+            <ReportActionItemImage
+                {...getThumbnailAndImageURIs(replacedTransaction)}
+                transaction={replacedTransaction}
+                shouldUseThumbnailImage
+            />,
+        );
+
+        // Then the preview shows the new receipt, as the expanded view does
+        expect(screen.getByTestId('receipt-image')).toHaveProp('source', {uri: `${replacedSource}.1024.jpg`});
     });
 });

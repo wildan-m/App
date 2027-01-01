@@ -788,5 +788,23 @@ function clearReceiptUploadError({
     return Promise.all(writes);
 }
 
-export {checkIfLocalFileIsAccessible, clearReceiptUploadError, detachReceipt, navigateToStartStepIfScanFileCannotBeRead, replaceReceipt, setMoneyRequestReceipt};
+/** Records which remote receipt the preserved local file is a copy of. */
+function pairPreservedReceipt(transactionID: string, remoteSource: string) {
+    Onyx.merge(`${ONYXKEYS.COLLECTION.TRANSACTION}${transactionID}`, {receipt: {localSourcePairedWith: remoteSource}});
+}
+
+function clearPreservedReceipt(transactionID: string) {
+    Onyx.merge(`${ONYXKEYS.COLLECTION.TRANSACTION}${transactionID}`, {receipt: {localSource: null, localSourcePairedWith: null}});
+}
+
+export {
+    checkIfLocalFileIsAccessible,
+    clearPreservedReceipt,
+    clearReceiptUploadError,
+    detachReceipt,
+    navigateToStartStepIfScanFileCannotBeRead,
+    pairPreservedReceipt,
+    replaceReceipt,
+    setMoneyRequestReceipt,
+};
 export type {ReplaceReceipt, ReplaceReceiptRetryParams};

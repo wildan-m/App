@@ -292,6 +292,9 @@ type Receipt = {
     /** Local file URI preserved on the creating device so the remote source from the server does not cause a reload */
     localSource?: string | null;
 
+    /** Client-only. The remote `source` that `localSource` is a copy of. A different remote `source` means the receipt was replaced on another device */
+    localSourcePairedWith?: string | null;
+
     /** When the receipt upload reached the write queue */
     receiptEnqueuedAt?: number;
 
