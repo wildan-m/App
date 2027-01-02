@@ -1,6 +1,7 @@
 import {act, render} from '@testing-library/react-native';
 
-import {BarChart, PieChart} from '@components/Charts';
+import {BarChart, LineChart, PieChart} from '@components/Charts';
+import {LABEL_PADDING} from '@components/Charts/VictoryTheme';
 import ComposeProviders from '@components/ComposeProviders';
 import {CurrencyListContextProvider} from '@components/CurrencyListContextProvider';
 import {LocaleContextProvider} from '@components/LocaleContextProvider';
@@ -22,6 +23,8 @@ import currencyList from '../unit/currencyList.json';
 import waitForBatchedUpdatesWithAct from '../utils/waitForBatchedUpdatesWithAct';
 
 jest.mock('@components/Charts', () => ({BarChart: jest.fn(() => null), LineChart: jest.fn(() => null), PieChart: jest.fn(() => null)}));
+let mockShouldUseNarrowLayout = false;
+jest.mock('@hooks/useResponsiveLayout', () => () => ({shouldUseNarrowLayout: mockShouldUseNarrowLayout}));
 jest.mock('@libs/Navigation/Navigation', () => ({__esModule: true, default: {navigate: jest.fn()}}));
 
 let mockCurrentSearchKey: SearchKey | undefined;
@@ -116,5 +119,62 @@ describe('Search chart drill-down', () => {
         // Then the link carries the new search key, because a stale one would highlight the wrong Spend tab
         expect(Navigation.navigate).toHaveBeenCalledTimes(1);
         expect(Navigation.navigate).toHaveBeenCalledWith(expect.stringContaining(`searchKey=${CONST.SEARCH.SEARCH_KEYS.REPORTS}`));
+    });
+});
+
+describe('Search chart date labels', () => {
+    const DAYS: GroupedItem[] = ['2025-12-03', '2025-12-31', '2026-12-08', '2026-12-10'].map((day) => ({
+        groupedBy: CONST.SEARCH.GROUP_BY.DAY,
+        day,
+        formattedDay: day,
+        shortFormattedDay: day,
+        lineChartFormattedDay: day,
+        keyForList: day,
+        total: 10000,
+        count: 1,
+        currency: CONST.CURRENCY.USD,
+        transactions: [],
+        transactionsQueryJSON: undefined,
+    }));
+
+    beforeAll(() => Onyx.init({keys: ONYXKEYS}));
+
+    beforeEach(async () => {
+        jest.clearAllMocks();
+        await Onyx.set(ONYXKEYS.CURRENCY_LIST, currencyList);
+        await waitForBatchedUpdatesWithAct();
+    });
+
+    afterEach(() => {
+        mockShouldUseNarrowLayout = false;
+        return Onyx.clear();
+    });
+
+    it.each([
+        {layout: 'narrow', isNarrow: true, expectedSteps: [1, 3], expectedMinGap: LABEL_PADDING},
+        {layout: 'wide', isNarrow: false, expectedSteps: [1, 2, 7, 14], expectedMinGap: undefined},
+    ])('offers the right label steps on $layout layout', async ({isNarrow, expectedSteps, expectedMinGap}) => {
+        // Given four days of expenses on the given layout
+        mockShouldUseNarrowLayout = isNarrow;
+
+        // When they are charted as bars and as a line
+        render(
+            <ComposeProviders components={[OnyxListItemProvider, LocaleContextProvider, CurrencyListContextProvider]}>
+                {[CONST.SEARCH.VIEW.BAR, CONST.SEARCH.VIEW.LINE].map((view) => (
+                    <SearchChartView
+                        key={view}
+                        queryJSON={undefined}
+                        view={view}
+                        groupBy={CONST.SEARCH.GROUP_BY.DAY}
+                        data={DAYS}
+                    />
+                ))}
+            </ComposeProviders>,
+        );
+        await waitForBatchedUpdatesWithAct();
+
+        // Then a narrow chart tries every label before falling back to the first and last, while a wide one keeps its usual steps
+        expect(jest.mocked(BarChart).mock.lastCall?.[0]).toMatchObject({labelSteps: expectedSteps, labelMinGap: expectedMinGap});
+        expect(jest.mocked(LineChart).mock.lastCall?.[0]).toMatchObject({labelSteps: expectedSteps});
     });
 });

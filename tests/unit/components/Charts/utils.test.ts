@@ -31,6 +31,7 @@ import VictoryTheme, {
     CHART_CONTENT_MIN_HEIGHT,
     CHART_Y_SCALE_HEIGHT,
     DIAGONAL_ANGLE_RADIAN_THRESHOLD,
+    LABEL_PADDING,
     LABEL_ROTATIONS,
     MAX_BAR_LABEL_LINES,
     SIN_45,
@@ -1164,5 +1165,27 @@ describe('getSteppedLabelLayout', () => {
         expect(layout.labelSkipInterval).toBe(7);
         expect(layout.regularLabelMaxWidth).toBe(Infinity);
         expect(layout.xAxisLabelHeight).toBe(LINE_HEIGHT);
+    });
+
+    it.each([
+        {description: 'every bar when all the labels keep the given gap', barCount: 4, expectedInterval: 1},
+        {description: 'only the first and last bars when they do not', barCount: 10, expectedInterval: 9},
+    ])('labels $description on a phone', ({barCount, expectedInterval}) => {
+        // Given the plot width of a 390px wide phone and labels as wide as "Dec 31, 25"
+        const {barWidth, gap, edgeSpace} = getBarLayout(273, barCount);
+        const pointXs = Array.from({length: barCount}, (_, index) => edgeSpace + index * (barWidth + gap));
+
+        // When laying out the labels with the steps and gap the narrow layout passes
+        const layout = getSteppedLabelLayout({
+            labelWidths: Array<number>(barCount).fill(54),
+            pointXs,
+            steps: [1, barCount - 1],
+            minGap: LABEL_PADDING,
+            lineHeight: LINE_HEIGHT,
+            ellipsisWidth: 0,
+        });
+
+        // Then no label that fits is hidden, and the endpoints are the only fallback
+        expect(layout.labelSkipInterval).toBe(expectedInterval);
     });
 });

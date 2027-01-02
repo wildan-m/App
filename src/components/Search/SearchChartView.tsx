@@ -1,6 +1,7 @@
 import {BarChart, LineChart, PieChart} from '@components/Charts';
 import type {ChartDataPoint, ChartValueFormatter, YAxisTickStep} from '@components/Charts/types';
 import formatChartCount, {MAX_COUNT_FRACTION_DIGITS} from '@components/Charts/utils/formatChartCount';
+import {LABEL_PADDING} from '@components/Charts/VictoryTheme';
 
 import {useCurrencyListActions} from '@hooks/useCurrencyList';
 import useLocalize from '@hooks/useLocalize';
@@ -228,8 +229,8 @@ function SearchChartView({
     const yAxisTickStep = isHoursOrDaysDuration ? DateUtils.getHoursOrDaysTickStep : Y_AXIS_TICK_STEPS[metric];
     const renderedView = view === CONST.SEARCH.VIEW.PIE && shouldShowSinglePointAsBar && points.length === 1 ? CONST.SEARCH.VIEW.BAR : view;
 
-    // On narrow layout, a single step spanning the whole axis labels only the first and last points
-    const labelSteps = shouldUseNarrowLayout && axisLabelSteps ? [Math.max(1, points.length - 1)] : axisLabelSteps;
+    // On narrow layout, every point is labeled when all the labels fit, and otherwise only the first and last ones
+    const labelSteps = shouldUseNarrowLayout && axisLabelSteps ? [1, Math.max(1, points.length - 1)] : axisLabelSteps;
 
     const handleItemPress = (dataPoint: ChartDataPoint, index: number) => {
         const item = rows.at(index)?.item;
@@ -284,6 +285,7 @@ function SearchChartView({
                 shouldShowLabels={shouldShowGroupLabels}
                 shouldWrapLabels={shouldUseResponsiveLabels}
                 labelSteps={labelSteps}
+                labelMinGap={shouldUseNarrowLayout ? LABEL_PADDING : undefined}
             />
         ),
         [CONST.SEARCH.VIEW.LINE]:

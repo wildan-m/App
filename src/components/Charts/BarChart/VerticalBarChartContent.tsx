@@ -57,6 +57,7 @@ function VerticalBarChartCanvas({
     shouldShowLabels = true,
     shouldWrapLabels = false,
     labelSteps,
+    labelMinGap,
     chartWidth,
     fontManager,
 }: VerticalBarChartCanvasProps) {
@@ -118,8 +119,12 @@ function VerticalBarChartCanvas({
         labelSteps && !shouldWrapLabels && plotBounds.width > 0
             ? getSteppedLabelLayout({
                   labelWidths: measurements.labelWidths,
-                  pointXs: labelData.map((_, index) => plotBounds.left + barLayout.edgeSpace + index * (barLayout.barWidth + barLayout.gap)),
+                  // A label wider than the first bar is drawn moved inward to stay on the canvas, so its gap is measured from there
+                  pointXs: labelData.map((_, index) =>
+                      Math.max(plotBounds.left + (measurements.labelWidths.at(index) ?? 0) / 2, plotBounds.left + barLayout.edgeSpace + index * (barLayout.barWidth + barLayout.gap)),
+                  ),
                   steps: labelSteps,
+                  minGap: labelMinGap,
                   lineHeight: measurements.lineHeight,
                   ellipsisWidth: measurements.ellipsisWidth,
               })
