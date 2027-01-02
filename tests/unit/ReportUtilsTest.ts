@@ -36247,7 +36247,7 @@ describe.each([false, true])('buildOptimisticModifiedExpenseReportAction clock s
         ['known', 4000, '2026-10-13T11:44:27.127Z', '2026-10-13 11:44:31.127'],
         ['underestimated', 4050, '2026-10-13T11:44:23.077Z', '2026-10-13 11:44:27.304'],
         ['unknown', 0, '2026-10-13T11:44:27.127Z', '2026-10-13 11:44:27.304'],
-    ] as const)('keeps a confirmed group collapsed with %s skew while the edit is pending', async (_skewCase, timeSkew, deviceTime, expectedCreated) => {
+    ] as const)('keeps the pending edit ordered last and visible with %s skew', async (_skewCase, timeSkew, deviceTime, expectedCreated) => {
         // Given two confirmed edits and a device clock whose skew is known, underestimated, or not yet measured
         await Onyx.merge(ONYXKEYS.SESSION, {email: currentUserEmail, accountID: currentUserAccountID});
         await Onyx.merge(ONYXKEYS.NETWORK, {timeSkew});
@@ -36262,18 +36262,19 @@ describe.each([false, true])('buildOptimisticModifiedExpenseReportAction clock s
         // When the real builder creates the pending edit and the list constructs its display state
         const pendingDisplay = getSystemMessageDisplayState(getSortedReportActions([...confirmed, pending], isNewestFirst), new Set());
 
-        // Then the existing pair stays collapsed and the pending edit remains visible on its own
+        // Then the pending edit sorts after the confirmed pair as the visible group boundary, and the middle edit forms the collapsible interior
         expect(pending.created).toBe(expectedCreated);
         expect(pending.pendingAction).toBe(CONST.RED_BRICK_ROAD_PENDING_ACTION.ADD);
-        expect(pendingDisplay.displayReportActions).toHaveLength(2);
+        expect(pendingDisplay.displayReportActions).toHaveLength(3);
         expect(pendingDisplay.displayReportActions).toContain(pending);
-        expect([...pendingDisplay.runsByAnchorReportActionID.values()].map((run) => run.reportActionIDs)).toEqual([['first', 'second']]);
+        expect([...pendingDisplay.runsByAnchorReportActionID.values()].map((run) => run.reportActionIDs)).toEqual([['second']]);
 
-        // When the server confirms the edit, the group grows without losing an explicit expansion
+        // When the server confirms the edit, the group keeps its boundaries without losing an explicit expansion
         const acknowledged = {...pending, pendingAction: null};
         const sorted = getSortedReportActions([...confirmed, acknowledged], isNewestFirst);
-        expect(getSystemMessageDisplayState(sorted, new Set()).displayReportActions).toHaveLength(1);
-        expect(getSystemMessageDisplayState(sorted, new Set(['first'])).displayReportActions).toHaveLength(3);
+        expect(getSystemMessageDisplayState(sorted, new Set()).displayReportActions).toHaveLength(3);
+        expect([...getSystemMessageDisplayState(sorted, new Set()).runsByAnchorReportActionID.values()].map((run) => run.isExpanded)).toEqual([false]);
+        expect([...getSystemMessageDisplayState(sorted, new Set(['second'])).runsByAnchorReportActionID.values()].map((run) => run.isExpanded)).toEqual([true]);
     });
 
     it.each([0, 1250])('uses the loaded expense edits when the report timestamp is stale and measured skew is %sms', async (timeSkew) => {
@@ -36311,12 +36312,12 @@ describe.each([false, true])('buildOptimisticModifiedExpenseReportAction clock s
         const pending = buildOptimisticModifiedExpenseReportAction(thread, undefined, {}, false, undefined, undefined);
         const pendingDisplay = getSystemMessageDisplayState(getSortedReportActions([...confirmed, pending], isNewestFirst), new Set());
 
-        // Then the edit sorts after the confirmed pair, which stays collapsed until the server confirms the new row
+        // Then the edit sorts after the confirmed pair as the visible group boundary, and the middle edit forms the collapsible interior
         expect(pending.created).toBe('2026-10-14 12:24:07.131');
-        expect(pendingDisplay.displayReportActions).toHaveLength(2);
+        expect(pendingDisplay.displayReportActions).toHaveLength(3);
         expect(pendingDisplay.displayReportActions).toContain(pending);
-        expect([...pendingDisplay.runsByAnchorReportActionID.values()].map((run) => run.reportActionIDs)).toEqual([['first', 'second']]);
-        expect(getSystemMessageDisplayState(getSortedReportActions([...confirmed, {...pending, pendingAction: null}], isNewestFirst), new Set()).displayReportActions).toHaveLength(1);
+        expect([...pendingDisplay.runsByAnchorReportActionID.values()].map((run) => run.reportActionIDs)).toEqual([['second']]);
+        expect(getSystemMessageDisplayState(getSortedReportActions([...confirmed, {...pending, pendingAction: null}], isNewestFirst), new Set()).displayReportActions).toHaveLength(3);
     });
 });
 

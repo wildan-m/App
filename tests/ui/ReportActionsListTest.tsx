@@ -664,6 +664,19 @@ describe('ReportActionsList (body)', () => {
             }
             return action;
         };
+        // A third same-actor update between the fixture pair, so the group is large enough to collapse its interior.
+        const systemMiddleAction = buildSystemAction('system-middle', {
+            reportID: mockReport.reportID,
+            actionName: CONST.REPORT.ACTIONS.TYPE.MODIFIED_EXPENSE,
+            created: '2023-01-01 00:02:30.000',
+            actorAccountID: 123,
+            message: [{type: 'TEXT', html: 'changed the amount', text: 'changed the amount'}],
+            originalMessage: {},
+            shouldShow: true,
+            person: [{type: 'TEXT', style: 'strong', text: 'Test User'}],
+            pendingAction: null,
+            errors: {},
+        });
 
         afterEach(() => {
             mockReport.type = undefined;
@@ -693,23 +706,25 @@ describe('ReportActionsList (body)', () => {
                 reportActions: [getSystemAction(0), payment, getSystemAction(1), getSystemAction(2), created],
             });
 
-            // When the standard report list constructs its summary
+            // When the standard report list constructs its presentation
             renderReportActionsList();
-            const collapsedAnchor = getCapturedListProps()?.renderItem?.({item: getSystemAction(0), index: 0});
-            const summary = findRenderedElement<React.ComponentProps<typeof CollapsedSystemMessages>>(collapsedAnchor, CollapsedSystemMessages);
-            expect(getCapturedSystemActionIDs()).toEqual(['system-newer', 'chat-boundary']);
-            expect(getRenderedReportActionsListItemProps(getSystemAction(2), 1)).toMatchObject({displayAsGroup: false});
-            // Editing uses the displayed row order after the hidden update, not canonical indices.
-            expect(jest.mocked(useScrollToEditingReportAction).mock.calls.at(-1)?.at(0)?.visibleReportActions).toBe(getCapturedVisibleActions());
 
-            // Then the count matches the rows the renderer can show, and expansion preserves normal headers
-            expect(summary?.props).toMatchObject({count: isWaitingOnBankAccount ? 2 : 3, earliestReportAction: getSystemAction(1)});
-            act(() => summary?.props.onPress());
-            expect(getCapturedVisibleActions()?.map((action) => action.reportActionID)).toEqual(
-                isWaitingOnBankAccount ? ['system-newer', 'system-older', 'chat-boundary', 'created'] : ['system-newer', 'expense-payment', 'system-older', 'chat-boundary', 'created'],
-            );
-            expect(getRenderedReportActionsListItemProps(getSystemAction(0), 0)).toMatchObject({displayAsGroup: true});
+            // Then the boundary updates stay visible, and a summary exists only while the interior payment is visible
+            expect(getCapturedSystemActionIDs()).toEqual(['system-newer', 'system-older', 'chat-boundary']);
+            // Editing uses the displayed row order, not canonical indices.
+            expect(jest.mocked(useScrollToEditingReportAction).mock.calls.at(-1)?.at(0)?.visibleReportActions).toBe(getCapturedVisibleActions());
             expect(findRenderedElement(getCapturedListProps()?.renderItem?.({item: getSystemAction(0), index: 0}), CollapsedSystemMessages)).toBeUndefined();
+            if (isWaitingOnBankAccount) {
+                expect(getCapturedVisibleActions()?.map((action) => action.reportActionID)).toEqual(['system-newer', 'system-older', 'chat-boundary', 'created']);
+                return;
+            }
+            const paymentRow = getCapturedListProps()?.renderItem?.({item: payment, index: 1});
+            const summary = findRenderedElement<React.ComponentProps<typeof CollapsedSystemMessages>>(paymentRow, CollapsedSystemMessages);
+            expect(summary?.props).toMatchObject({count: 1, earliestReportAction: payment});
+            act(() => summary?.props.onPress());
+            expect(getCapturedVisibleActions()?.map((action) => action.reportActionID)).toEqual(['system-newer', 'expense-payment', 'system-older', 'chat-boundary', 'created']);
+            expect(getRenderedReportActionsListItemProps(getSystemAction(0), 0)).toMatchObject({displayAsGroup: true});
+            expect(findRenderedElement(getCapturedListProps()?.renderItem?.({item: payment, index: 1}), CollapsedSystemMessages)).toBeUndefined();
         });
 
         it('does not create a summary from one visible update and a hidden payment', () => {
@@ -735,15 +750,21 @@ describe('ReportActionsList (body)', () => {
             expect(findRenderedElement<React.ComponentProps<typeof ReportActionsListItemRenderer>>(item, ReportActionsListItemRenderer)?.props.isFirstVisibleReportAction).toBe(true);
         });
 
-        it('maps an unread run member to the collapsed summary row', () => {
-            mockUseUnreadMarker.mockReturnValue({unreadMarkerReportActionID: 'system-older', unreadMarkerReportActionIndex: 1});
-            renderSystemActions(CONST.REPORT.TYPE.EXPENSE);
+        it('maps an unread interior member to the collapsed summary row', () => {
+            mockReport.type = CONST.REPORT.TYPE.EXPENSE;
+            mockUseNetwork.mockReturnValue({isOffline: false});
+            mockUseUnreadMarker.mockReturnValue({unreadMarkerReportActionID: 'system-middle', unreadMarkerReportActionIndex: 1});
+            mockUsePaginatedReportActions.mockReturnValue({
+                ...defaultPaginatedReportActionsResult,
+                reportActions: [getSystemAction(0), systemMiddleAction, getSystemAction(1), getSystemAction(2)],
+            });
+            renderReportActionsList();
 
-            expect(mockUseReportActionsScrollBehavior.mock.calls.at(-1)?.at(0)).toMatchObject({unreadMarkerReportActionIndex: 0});
-            expect(mockUseReportActionsScrollBehavior.mock.calls.at(-1)?.at(0)?.reportActionIDToDisplayIndex?.get('system-older')).toBe(0);
-            const collapsedAnchor = getCapturedListProps()?.renderItem?.({item: getSystemAction(0), index: 0});
+            expect(mockUseReportActionsScrollBehavior.mock.calls.at(-1)?.at(0)).toMatchObject({unreadMarkerReportActionIndex: 1});
+            expect(mockUseReportActionsScrollBehavior.mock.calls.at(-1)?.at(0)?.reportActionIDToDisplayIndex?.get('system-middle')).toBe(1);
+            const collapsedAnchor = getCapturedListProps()?.renderItem?.({item: systemMiddleAction, index: 1});
             const summary = findRenderedElement<React.ComponentProps<typeof CollapsedSystemMessages>>(collapsedAnchor, CollapsedSystemMessages);
-            expect(summary?.props.unreadMarkerReportActionID).toBe('system-older');
+            expect(summary?.props.unreadMarkerReportActionID).toBe('system-middle');
         });
 
         it.each([true, false])('keeps the first unread marker with its persisted or synthesized CREATED header (persisted: %s)', (hasPersistedCreatedAction) => {
@@ -758,25 +779,25 @@ describe('ReportActionsList (body)', () => {
             mockUseUnreadMarker.mockReturnValue({unreadMarkerReportActionID: 'system-older', unreadMarkerReportActionIndex: 1});
             mockUsePaginatedReportActions.mockReturnValue({
                 ...defaultPaginatedReportActionsResult,
-                reportActions: [getSystemAction(0), getSystemAction(1), ...(hasPersistedCreatedAction ? [created] : [])],
+                reportActions: [getSystemAction(0), systemMiddleAction, getSystemAction(1), ...(hasPersistedCreatedAction ? [created] : [])],
             });
 
-            // When the unread pair is collapsed, scrolling still targets the summary
+            // When everything is unread from the oldest boundary onward while the interior stays collapsed
             renderReportActionsList();
-            const collapsedAnchor = getCapturedListProps()?.renderItem?.({item: getSystemAction(0), index: 0});
+            const collapsedAnchor = getCapturedListProps()?.renderItem?.({item: systemMiddleAction, index: 1});
             const summary = findRenderedElement<React.ComponentProps<typeof CollapsedSystemMessages>>(collapsedAnchor, CollapsedSystemMessages);
 
-            // Then the visible CREATED header owns NEW in both cases, without changing the collapsed scroll target
+            // Then the visible CREATED header owns NEW in both cases, and the summary never duplicates the marker
             expect(summary).toBeDefined();
             expect(summary?.props.unreadMarkerReportActionID).toBeUndefined();
-            expect(mockUseReportActionsScrollBehavior.mock.calls.at(-1)?.at(0)).toMatchObject({unreadMarkerReportActionIndex: 0});
-            expect(mockUseReportActionsScrollBehavior.mock.calls.at(-1)?.at(0)?.reportActionIDToDisplayIndex?.get('system-older')).toBe(0);
+            expect(mockUseReportActionsScrollBehavior.mock.calls.at(-1)?.at(0)).toMatchObject({unreadMarkerReportActionIndex: 2});
+            expect(mockUseReportActionsScrollBehavior.mock.calls.at(-1)?.at(0)?.reportActionIDToDisplayIndex?.get('system-older')).toBe(2);
             const headerAction = getCapturedVisibleActions()?.find((action) => action.actionName === CONST.REPORT.ACTIONS.TYPE.CREATED);
             expect(headerAction).toBeDefined();
             if (!headerAction) {
                 throw new Error('Expected expense pagination to preserve or synthesize a CREATED header');
             }
-            const header = getCapturedListProps()?.renderItem?.({item: headerAction, index: 1});
+            const header = getCapturedListProps()?.renderItem?.({item: headerAction, index: getCapturedVisibleActions()?.indexOf(headerAction) ?? -1});
             expect(findRenderedElement<React.ComponentProps<typeof ReportActionsListItemRenderer>>(header, ReportActionsListItemRenderer)?.props).toMatchObject({
                 shouldHideThreadDividerLine: true,
                 shouldUseThreadDividerLine: true,
@@ -790,14 +811,20 @@ describe('ReportActionsList (body)', () => {
         });
 
         it('mounts the off-screen oldest update and gives only that row a manual focus request in the inverted list', () => {
-            // Given a newest-first group whose collapsed anchor is its newest member
+            // Given a newest-first group whose interior member is collapsed behind its summary
             const scrollToIndex = jest.fn();
             jest.mocked(useActionListRef).mockReturnValue(createMock<ReturnType<typeof useActionListRef>>({current: {scrollToIndex}}));
             const frames: FrameRequestCallback[] = [];
             const frameSpy = jest.spyOn(global, 'requestAnimationFrame').mockImplementation((callback) => frames.push(callback));
             try {
-                renderSystemActions(CONST.REPORT.TYPE.EXPENSE);
-                const anchor = getCapturedListProps()?.renderItem?.({item: getSystemAction(0), index: 0});
+                mockReport.type = CONST.REPORT.TYPE.EXPENSE;
+                mockUseNetwork.mockReturnValue({isOffline: false});
+                mockUsePaginatedReportActions.mockReturnValue({
+                    ...defaultPaginatedReportActionsResult,
+                    reportActions: [getSystemAction(0), systemMiddleAction, getSystemAction(1), getSystemAction(2)],
+                });
+                renderReportActionsList();
+                const anchor = getCapturedListProps()?.renderItem?.({item: systemMiddleAction, index: 1});
                 const summary = findRenderedElement<React.ComponentProps<typeof CollapsedSystemMessages>>(anchor, CollapsedSystemMessages);
                 expect(summary).toBeDefined();
 
@@ -805,7 +832,7 @@ describe('ReportActionsList (body)', () => {
                 act(() => summary?.props.onPress());
 
                 // Then the oldest revealed message owns focus, independent of the inverted data index
-                const oldest = getCapturedListProps()?.renderItem?.({item: getSystemAction(1), index: 1});
+                const oldest = getCapturedListProps()?.renderItem?.({item: systemMiddleAction, index: 1});
                 const newest = getCapturedListProps()?.renderItem?.({item: getSystemAction(0), index: 0});
                 expect(findRenderedElement<React.ComponentProps<typeof ReportActionsListItemRenderer>>(oldest, ReportActionsListItemRenderer)?.props.onExpandedSystemMessageReady).toEqual(
                     expect.any(Function),

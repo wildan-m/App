@@ -2720,7 +2720,6 @@ const CONST = {
             AUTOSCROLL_TO_TOP_THRESHOLD: 250,
             LINKED_MESSAGE_OFFSET: 40,
             MAX_GROUPING_TIME: 300000,
-            MAX_SYSTEM_MESSAGE_COLLAPSE_TIME: 24 * 60 * 60 * 1000,
         },
         // Matches the backend's WORKFLOW_ACTIONS list
         get WORKFLOW_ACTIONS() {

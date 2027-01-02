@@ -31,7 +31,7 @@ function useReportActionsPresentation({visibleReportActions, linkedReportActionI
     // Built here so it is rebuilt only when the actions change. A new map on every render makes the list render every row again.
     const canonicalIndexByReportActionID = new Map(visibleReportActions.map((action, index) => [action.reportActionID, index]));
     // Remember every revealed member, including linked targets and members loaded by pagination.
-    // Otherwise an older page can repartition the 24-hour runs and hide an already revealed update.
+    // Otherwise an older page can repartition the same-actor groups and hide an already revealed update.
     const newlyExpandedReportActionIDs = [...displayState.runsByAnchorReportActionID.values()]
         .filter((run) => run.isExpanded)
         .flatMap((run) => run.reportActionIDs)

@@ -224,8 +224,8 @@ describe('system message presentation', () => {
                     // Given frozen input in either list direction on a browser without the newer array method
                     const chronologicalActions =
                         scenario === 'chat'
-                            ? [chatAction('1'), chatAction('2'), chatAction('3'), chatAction('4')]
-                            : [systemAction('1'), systemAction('2'), systemAction('3'), chatAction('4')];
+                            ? [chatAction('1'), chatAction('2'), chatAction('3'), chatAction('4'), chatAction('5')]
+                            : [systemAction('1'), systemAction('2'), systemAction('3'), systemAction('4'), chatAction('5')];
                     const actions = newestFirst ? [...chronologicalActions].reverse() : [...chronologicalActions];
                     const originalActions = [...actions];
                     Object.freeze(actions);
@@ -234,29 +234,28 @@ describe('system message presentation', () => {
                     expect(Array.prototype.toReversed).toBeUndefined();
                     const state = getSystemMessageDisplayState(actions, new Set(scenario === 'expanded' ? ['2'] : []), scenario === 'linked' ? ['2'] : []);
 
-                    // Then preserve the anchors, chronological run members, display indices and caller-owned references
-                    const anchorID = newestFirst ? '3' : '1';
-                    const collapsedIDs = newestFirst ? ['4', '3'] : ['1', '4'];
+                    // Then preserve the boundaries, segment anchors, chronological members, display indices and caller-owned references
+                    const anchorID = newestFirst ? '3' : '2';
+                    const collapsedIDs = newestFirst ? ['5', '4', '3', '1'] : ['1', '2', '4', '5'];
                     const expectedIDs = scenario === 'collapsed' ? collapsedIDs : originalActions.map((action) => action.reportActionID);
                     expect(state.displayReportActions.map((action) => action.reportActionID)).toEqual(expectedIDs);
                     expect(state.reportActionIDToDisplayIndex.size).toBe(actions.length);
                     expect(state.runsByAnchorReportActionID.size).toBe(scenario === 'chat' ? 0 : 1);
                     if (scenario !== 'chat') {
                         expect(state.runsByAnchorReportActionID.get(anchorID)).toEqual({
-                            reportActionIDs: ['1', '2', '3'],
-                            earliestReportAction: chronologicalActions.at(0),
+                            reportActionIDs: ['2', '3'],
+                            earliestReportAction: chronologicalActions.at(1),
                             isExpanded: scenario !== 'collapsed',
                         });
-                        expect(state.runsByAnchorReportActionID.get(anchorID)?.earliestReportAction).toBe(chronologicalActions.at(0));
+                        expect(state.runsByAnchorReportActionID.get(anchorID)?.earliestReportAction).toBe(chronologicalActions.at(1));
                     }
-                    const anchorDisplayIndex = newestFirst ? 1 : 0;
+                    const hiddenIDs = new Set(scenario === 'collapsed' ? ['2', '3'] : []);
+                    const anchorDisplayIndex = expectedIDs.indexOf(anchorID);
                     for (const [index, action] of actions.entries()) {
                         expect(action).toBe(originalActions.at(index));
-                        const displayIndex = scenario === 'collapsed' && action.reportActionID !== '4' ? anchorDisplayIndex : expectedIDs.indexOf(action.reportActionID);
+                        const displayIndex = hiddenIDs.has(action.reportActionID) ? anchorDisplayIndex : expectedIDs.indexOf(action.reportActionID);
                         expect(state.reportActionIDToDisplayIndex.get(action.reportActionID)).toBe(displayIndex);
-                        expect(state.displayReportActions.at(displayIndex)).toBe(
-                            scenario === 'collapsed' && action.reportActionID !== '4' ? chronologicalActions.at(newestFirst ? 2 : 0) : action,
-                        );
+                        expect(state.displayReportActions.at(displayIndex)).toBe(hiddenIDs.has(action.reportActionID) ? chronologicalActions.at(newestFirst ? 2 : 1) : action);
                     }
                 },
             );
@@ -310,113 +309,141 @@ describe('system message presentation', () => {
             },
         );
 
-        it('collapses maximal runs of two or more system messages to one anchor row', () => {
+        it('collapses only the interior of a run of three or more system messages', () => {
             // Given consecutive passive updates, including muted audit types and one whose thread was opened without any replies
             const actions = [
                 systemAction('1', {childReportID: 'thread-report', childVisibleActionCount: 0, childCommenterCount: 0}),
                 makeAction('2', CONST.REPORT.ACTIONS.TYPE.COMMUTER_EXCLUSION),
                 makeAction('3', CONST.REPORT.ACTIONS.TYPE.ACTION_DELEGATE_SUBMIT),
+                systemAction('4'),
+                systemAction('5'),
             ];
             // When constructing their presentation
             const state = getSystemMessageDisplayState(actions, new Set());
 
-            // Then one summary represents every member and its earliest header
-            expect(state.displayReportActions).toEqual([actions.at(0)]);
-            expect(state.runsByAnchorReportActionID.get('1')).toEqual({
-                reportActionIDs: ['1', '2', '3'],
-                earliestReportAction: actions.at(0),
+            // Then the first and last updates stay visible and one summary represents only the interior members
+            expect(state.displayReportActions.map((action) => action.reportActionID)).toEqual(['1', '2', '5']);
+            expect(state.runsByAnchorReportActionID.get('2')).toEqual({
+                reportActionIDs: ['2', '3', '4'],
+                earliestReportAction: actions.at(1),
                 isExpanded: false,
             });
             expect([...state.reportActionIDToDisplayIndex.entries()]).toEqual([
                 ['1', 0],
-                ['2', 0],
-                ['3', 0],
+                ['2', 1],
+                ['3', 1],
+                ['4', 1],
+                ['5', 2],
             ]);
+        });
+
+        it('leaves a group of two updates unchanged', () => {
+            // Given only two consecutive passive updates
+            const actions = [systemAction('1'), systemAction('2')];
+            // When constructing their presentation
+            const state = getSystemMessageDisplayState(actions, new Set());
+            // Then both stay visible without a summary
+            expect(state.displayReportActions).toEqual(actions);
+            expect(state.runsByAnchorReportActionID.size).toBe(0);
+        });
+
+        it.each([false, true])('keeps short groups on either side of a chat message unchanged (newest first: %s)', (newestFirst) => {
+            // Given two groups of two separated by a normal chat message
+            const chronologicalActions = [systemAction('1'), systemAction('2'), chatAction('3'), systemAction('4'), systemAction('5')];
+            const actions = newestFirst ? [...chronologicalActions].reverse() : chronologicalActions;
+            // When constructing the display list in either report layout direction
+            const state = getSystemMessageDisplayState(actions, new Set());
+            // Then the chat message ends each group and groups of two remain unchanged
+            expect(state.displayReportActions).toEqual(actions);
+            expect(state.runsByAnchorReportActionID.size).toBe(0);
         });
 
         it.each(
             [
-                chatAction('3'),
                 systemAction('3', {error: 'Could not update'}),
                 systemAction('3', {originalMessage: {reasoning: 'The expense was changed automatically.'}}),
                 systemAction('3', {childReportID: 'thread-report', childVisibleActionCount: 1, childCommenterCount: 1}),
-            ].flatMap((boundary) => [
-                {boundary, newestFirst: false},
-                {boundary, newestFirst: true},
+            ].flatMap((protectedAction) => [
+                {protectedAction, newestFirst: false},
+                {protectedAction, newestFirst: true},
             ]),
-        )('preserves interactive rows as run boundaries (newest first: $newestFirst): $boundary', ({boundary, newestFirst}) => {
-            // Given two eligible runs separated by interactive content
-            const chronologicalActions = [systemAction('1'), systemAction('2'), boundary, systemAction('4'), systemAction('5')];
+        )('keeps attention feedback visible inside a group, with a collapsed section on either side (newest first: $newestFirst): $protectedAction', ({protectedAction, newestFirst}) => {
+            // Given one same-actor group whose middle member needs the user's attention
+            const chronologicalActions = [systemAction('1'), systemAction('2'), protectedAction, systemAction('4'), systemAction('5')];
             const actions = newestFirst ? [...chronologicalActions].reverse() : chronologicalActions;
             // When constructing the display list in either report layout direction
             const state = getSystemMessageDisplayState(actions, new Set());
-            // Then the interactive row stays visible between summaries with correct canonical-to-display mappings
-            expect(isCollapsibleSystemMessageAction(boundary)).toBe(false);
-            expect(state.displayReportActions.map((action) => action.reportActionID)).toEqual(newestFirst ? ['5', '3', '2'] : ['1', '3', '4']);
-            expect([...state.runsByAnchorReportActionID.keys()]).toEqual(newestFirst ? ['2', '5'] : ['1', '4']);
-            expect(state.reportActionIDToDisplayIndex.get('2')).toBe(newestFirst ? 2 : 0);
-            expect(state.reportActionIDToDisplayIndex.get('3')).toBe(1);
-            expect(state.reportActionIDToDisplayIndex.get('5')).toBe(newestFirst ? 0 : 2);
+            // Then the attention row stays visible between two separately collapsible sections
+            expect(isCollapsibleSystemMessageAction(protectedAction)).toBe(false);
+            expect(state.displayReportActions.map((action) => action.reportActionID)).toEqual(newestFirst ? ['5', '4', '3', '2', '1'] : ['1', '2', '3', '4', '5']);
+            expect([...state.runsByAnchorReportActionID.keys()].sort()).toEqual(['2', '4']);
+            expect(state.runsByAnchorReportActionID.get('2')?.reportActionIDs).toEqual(['2']);
+            expect(state.runsByAnchorReportActionID.get('4')?.reportActionIDs).toEqual(['4']);
         });
 
         it.each([false, true])('restores every member and display index when expanded (newest first: %s)', (newestFirst) => {
-            // Given one run in either list direction
-            const chronologicalActions = [systemAction('1'), systemAction('2'), systemAction('3')];
+            // Given one group in either list direction
+            const chronologicalActions = [systemAction('1'), systemAction('2'), systemAction('3'), systemAction('4')];
             const actions = newestFirst ? [...chronologicalActions].reverse() : chronologicalActions;
             // When a hidden member is expanded
             const state = getSystemMessageDisplayState(actions, new Set(['2']));
             // Then every original row returns in list order with its displayed index
             expect(state.displayReportActions).toEqual(actions);
-            expect(state.runsByAnchorReportActionID.get(newestFirst ? '3' : '1')?.isExpanded).toBe(true);
+            expect(state.runsByAnchorReportActionID.get(newestFirst ? '3' : '2')?.isExpanded).toBe(true);
             for (const [index, action] of actions.entries()) {
                 expect(state.reportActionIDToDisplayIndex.get(action.reportActionID)).toBe(index);
             }
         });
 
-        it('force-expands a run containing a linked target', () => {
-            const actions = [systemAction('1'), systemAction('2'), systemAction('3')];
-            const state = getSystemMessageDisplayState(actions, new Set(), ['2']);
+        it('force-expands a collapsed section containing a linked target', () => {
+            const actions = [systemAction('1'), systemAction('2'), systemAction('3'), systemAction('4')];
+            const state = getSystemMessageDisplayState(actions, new Set(), ['3']);
 
             expect(state.displayReportActions).toEqual(actions);
-            expect(state.runsByAnchorReportActionID.get('1')?.isExpanded).toBe(true);
-            expect(state.reportActionIDToDisplayIndex.get('2')).toBe(1);
+            expect(state.runsByAnchorReportActionID.get('2')?.isExpanded).toBe(true);
+            expect(state.reportActionIDToDisplayIndex.get('3')).toBe(2);
         });
 
-        it.each([false, true])('uses the same bounded 24-hour runs in either list direction (newest first: %s)', (newestFirst) => {
+        it.each([false, true])('groups updates regardless of elapsed time in either list direction (newest first: %s)', (newestFirst) => {
+            // Given four same-actor updates spanning more than a week
             const actions = [
-                systemAction('1', {created: '2026-07-30 00:00:00.000'}),
+                systemAction('1', {created: '2026-07-28 00:00:00.000'}),
                 systemAction('2', {created: '2026-07-30 20:00:00.000'}),
-                systemAction('3', {created: '2026-07-31 16:00:00.000'}),
-                systemAction('4', {created: '2026-07-31 17:00:00.000'}),
+                systemAction('3', {created: '2026-08-02 16:00:00.000'}),
+                systemAction('4', {created: '2026-08-05 17:00:00.000'}),
             ];
+            // When constructing the display list in either report layout direction
             const state = getSystemMessageDisplayState(newestFirst ? [...actions].reverse() : actions, new Set());
-            expect(state.displayReportActions.map((action) => action.reportActionID)).toEqual(newestFirst ? ['4', '2'] : ['1', '3']);
-            expect([...state.runsByAnchorReportActionID.values()].map((run) => run.reportActionIDs)).toEqual([
-                ['1', '2'],
-                ['3', '4'],
-            ]);
-            expect(state.runsByAnchorReportActionID.get(newestFirst ? '2' : '1')?.earliestReportAction).toBe(actions.at(0));
-            expect(state.reportActionIDToDisplayIndex.get('1')).toBe(newestFirst ? 1 : 0);
+            // Then elapsed time never splits the group: the boundaries stay visible around one interior summary
+            expect(state.displayReportActions.map((action) => action.reportActionID)).toEqual(newestFirst ? ['4', '3', '1'] : ['1', '2', '4']);
+            expect([...state.runsByAnchorReportActionID.values()].map((run) => run.reportActionIDs)).toEqual([['2', '3']]);
+            expect(state.runsByAnchorReportActionID.get(newestFirst ? '3' : '2')?.earliestReportAction).toBe(actions.at(1));
+            expect(state.reportActionIDToDisplayIndex.get('1')).toBe(newestFirst ? 2 : 0);
+            expect(state.reportActionIDToDisplayIndex.get('3')).toBe(1);
         });
 
         it.each([false, true])('collapses updates when CREATED has a later timestamp (newest first: %s)', (newestFirst) => {
-            const createdAction = makeAction('1', CONST.REPORT.ACTIONS.TYPE.CREATED, {created: '2026-07-30 10:02:00.000'});
+            const createdAction = makeAction('1', CONST.REPORT.ACTIONS.TYPE.CREATED, {created: '2026-07-30 10:04:00.000'});
             const firstUpdate = systemAction('2', {created: '2026-07-30 10:00:00.000'});
             const secondUpdate = systemAction('3', {created: '2026-07-30 10:01:00.000'});
-            const actions = getSortedReportActions([firstUpdate, createdAction, secondUpdate], newestFirst);
-            const anchorID = newestFirst ? '3' : '2';
+            const thirdUpdate = systemAction('4', {created: '2026-07-30 10:02:00.000'});
+            const fourthUpdate = systemAction('5', {created: '2026-07-30 10:03:00.000'});
+            const actions = getSortedReportActions([firstUpdate, createdAction, secondUpdate, thirdUpdate, fourthUpdate], newestFirst);
+            const anchorID = newestFirst ? '4' : '3';
             const state = getSystemMessageDisplayState(actions, new Set());
 
-            expect(state.displayReportActions).toEqual(newestFirst ? [secondUpdate, createdAction] : [createdAction, firstUpdate]);
+            expect(state.displayReportActions).toEqual(newestFirst ? [fourthUpdate, thirdUpdate, firstUpdate, createdAction] : [createdAction, firstUpdate, secondUpdate, fourthUpdate]);
             expect(state.runsByAnchorReportActionID.size).toBe(1);
             expect(state.runsByAnchorReportActionID.get(anchorID)).toEqual({
-                reportActionIDs: ['2', '3'],
-                earliestReportAction: firstUpdate,
+                reportActionIDs: ['3', '4'],
+                earliestReportAction: secondUpdate,
                 isExpanded: false,
             });
-            expect(state.reportActionIDToDisplayIndex.get('1')).toBe(newestFirst ? 1 : 0);
-            expect(state.reportActionIDToDisplayIndex.get('2')).toBe(newestFirst ? 0 : 1);
-            expect(state.reportActionIDToDisplayIndex.get('3')).toBe(newestFirst ? 0 : 1);
+            expect(state.reportActionIDToDisplayIndex.get('1')).toBe(newestFirst ? 3 : 0);
+            expect(state.reportActionIDToDisplayIndex.get('2')).toBe(newestFirst ? 2 : 1);
+            expect(state.reportActionIDToDisplayIndex.get('3')).toBe(newestFirst ? 1 : 2);
+            expect(state.reportActionIDToDisplayIndex.get('4')).toBe(newestFirst ? 1 : 2);
+            expect(state.reportActionIDToDisplayIndex.get('5')).toBe(newestFirst ? 0 : 3);
 
             const expandedState = getSystemMessageDisplayState(actions, new Set([anchorID]));
 
@@ -427,38 +454,27 @@ describe('system message presentation', () => {
             }
         });
 
-        it.each([
-            ['2026-07-30 00:00:00.000', '2026-07-31 00:00:00.000', 1],
-            ['2026-07-30 00:00:00.000', '2026-07-31 00:00:00.001', 2],
-            ['2026-07-30 00:00:00.000', 'invalid', 2],
-            ['2026-03-08 00:00:00.000', '2026-03-09 01:00:00.000', 2],
-            ['2026-11-01 00:00:00.000', '2026-11-02 00:00:00.000', 1],
-        ])('uses inclusive elapsed UTC hours, including daylight-saving dates: %s to %s', (firstCreated, secondCreated, expectedRows) => {
-            // Given two updates at the boundary, beyond it, or with an invalid timestamp
-            const actions = [systemAction('1', {created: firstCreated}), systemAction('2', {created: secondCreated})];
-            // When grouping them
-            // Then reject invalid dates and spans beyond 24 elapsed hours
-            expect(getSystemMessageDisplayState(actions, new Set()).displayReportActions).toHaveLength(expectedRows);
-        });
-
         const legacyDelegateMessage: ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.MODIFIED_EXPENSE>['originalMessage'] & {delegateAccountID: number} = {delegateAccountID: 2};
         const historySupportMessage: ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.MODIFIED_EXPENSE>['originalMessage'] & {supportAccountID: number} = {supportAccountID: 2};
         it.each([{actorAccountID: 2}, {delegateAccountID: 2}, {originalMessage: legacyDelegateMessage}, {supportAccountID: 2}, {originalMessage: historySupportMessage}])(
             'keeps different actor/delegate/support agent identities in separate runs: %s',
             (overrides) => {
                 // Given updates attributed to different users, delegates or support agents acting as the customer
-                const actions = [systemAction('1'), systemAction('2', overrides), systemAction('3', overrides)];
+                const actions = [systemAction('1'), systemAction('2', overrides), systemAction('3', overrides), systemAction('4', overrides)];
                 // When constructing same-user groups
                 const state = getSystemMessageDisplayState(actions, new Set());
-                // Then the identity change starts a separate group
-                expect(state.displayReportActions.map((action) => action.reportActionID)).toEqual(['1', '2']);
-                expect(state.runsByAnchorReportActionID.get('2')?.reportActionIDs).toEqual(['2', '3']);
+                // Then the identity change starts a separate group and only the new group's interior collapses
+                expect(state.displayReportActions.map((action) => action.reportActionID)).toEqual(['1', '2', '3', '4']);
+                expect([...state.runsByAnchorReportActionID.keys()]).toEqual(['3']);
+                expect(state.runsByAnchorReportActionID.get('3')?.reportActionIDs).toEqual(['3']);
             },
         );
 
         it('groups actions attributed to the same admin even when the raw submission actor differs', () => {
-            const actions = [makeAction('1', CONST.REPORT.ACTIONS.TYPE.SUBMITTED, {adminAccountID: 2}), systemAction('2', {actorAccountID: 2})];
-            expect(getSystemMessageDisplayState(actions, new Set()).displayReportActions).toEqual([actions.at(0)]);
+            const actions = [makeAction('1', CONST.REPORT.ACTIONS.TYPE.SUBMITTED, {adminAccountID: 2}), systemAction('2', {actorAccountID: 2}), systemAction('3', {actorAccountID: 2})];
+            const state = getSystemMessageDisplayState(actions, new Set());
+            expect(state.displayReportActions.map((action) => action.reportActionID)).toEqual(['1', '2', '3']);
+            expect(state.runsByAnchorReportActionID.get('2')?.reportActionIDs).toEqual(['2']);
         });
 
         it('does not combine admin-submitted or automated updates with a different displayed actor', () => {
@@ -478,6 +494,83 @@ describe('system message presentation', () => {
                 systemAction('2', {actorAccountID: CONST.ACCOUNT_ID.CONCIERGE, originalMessage: secondMessage}),
             ];
             expect(getSystemMessageDisplayState(actions, new Set()).displayReportActions).toEqual(actions);
+        });
+
+        describe('exempt notice deduplication', () => {
+            const failureAction = (reportActionID: string, overrides: Partial<ReportAction> = {}) =>
+                makeAction(reportActionID, CONST.REPORT.ACTIONS.TYPE.DEW_SUBMIT_FAILED, {
+                    originalMessage: {message: 'Failed to submit the report'},
+                    message: [{type: 'TEXT', html: 'Failed to submit the report', text: 'Failed to submit the report'}],
+                    ...overrides,
+                });
+
+            it('collapses the middle of five identical exempt notices and keeps the boundaries visible', () => {
+                // Given five consecutive identical submission-failure notices from the same actor, days apart
+                const actions = ['1', '2', '3', '4', '5'].map((reportActionID, index) => failureAction(reportActionID, {created: `2026-07-${10 + index} 00:00:00.000`}));
+                // When constructing their presentation
+                const state = getSystemMessageDisplayState(actions, new Set());
+                // Then only the boundaries stay visible around one "3 additional updates" summary of the earlier duplicates
+                expect(state.displayReportActions.map((action) => action.reportActionID)).toEqual(['1', '2', '5']);
+                expect(state.runsByAnchorReportActionID.get('2')?.reportActionIDs).toEqual(['2', '3', '4']);
+            });
+
+            it('keeps the last occurrence of each identical series of exempt notices visible', () => {
+                // Given two different exempt notices repeating inside one same-actor group
+                const otherNotice = (reportActionID: string) =>
+                    failureAction(reportActionID, {
+                        originalMessage: {message: 'Could not reach the accounting integration'},
+                        message: [{type: 'TEXT', html: 'Could not reach the accounting integration', text: 'Could not reach the accounting integration'}],
+                    });
+                const actions = [failureAction('1'), failureAction('2'), otherNotice('3'), otherNotice('4'), failureAction('5')];
+                // When constructing their presentation
+                const state = getSystemMessageDisplayState(actions, new Set());
+                // Then only the earlier duplicate within a series collapses; the last of each series stays visible
+                expect(state.displayReportActions.map((action) => action.reportActionID)).toEqual(['1', '2', '3', '4', '5']);
+                expect([...state.runsByAnchorReportActionID.keys()]).toEqual(['3']);
+                expect(state.runsByAnchorReportActionID.get('3')?.reportActionIDs).toEqual(['3']);
+            });
+
+            it('keeps a protected interior notice visible between separately collapsed sections', () => {
+                // Given identical failure notices followed by further same-actor updates
+                const actions = [failureAction('1'), failureAction('2'), failureAction('3'), systemAction('4'), systemAction('5'), systemAction('6')];
+                // When constructing their presentation
+                const state = getSystemMessageDisplayState(actions, new Set());
+                // Then the protected last duplicate stays visible with an expandable section on either side
+                expect(state.displayReportActions.map((action) => action.reportActionID)).toEqual(['1', '2', '3', '4', '6']);
+                expect([...state.runsByAnchorReportActionID.keys()]).toEqual(['2', '4']);
+                expect(state.runsByAnchorReportActionID.get('2')?.reportActionIDs).toEqual(['2']);
+                expect(state.runsByAnchorReportActionID.get('4')?.reportActionIDs).toEqual(['4', '5']);
+            });
+
+            it('treats notices as identical when only timestamps and identifiers differ', () => {
+                // Given identical notices whose created and lastModified fields differ
+                const staleFailureMessage = (lastModified: string): ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.DEW_SUBMIT_FAILED>['originalMessage'] & {lastModified: string} => ({
+                    message: 'Failed to submit the report',
+                    lastModified,
+                });
+                const actions = [
+                    failureAction('10', {created: '2026-07-01 00:00:00.000', originalMessage: staleFailureMessage('2026-07-01 00:00:00.000')}),
+                    failureAction('20', {created: '2026-07-05 00:00:00.000', originalMessage: staleFailureMessage('2026-07-05 00:00:00.000')}),
+                    failureAction('30', {created: '2026-07-09 00:00:00.000', originalMessage: staleFailureMessage('2026-07-09 00:00:00.000')}),
+                    failureAction('40', {created: '2026-07-12 00:00:00.000'}),
+                ];
+                // When constructing their presentation
+                const state = getSystemMessageDisplayState(actions, new Set());
+                // Then the volatile fields do not stop deduplication of the earlier duplicates
+                expect(state.displayReportActions.map((action) => action.reportActionID)).toEqual(['10', '20', '40']);
+                expect(state.runsByAnchorReportActionID.get('20')?.reportActionIDs).toEqual(['20', '30']);
+            });
+
+            it('never hides an exempt duplicate that still carries pending or error feedback', () => {
+                // Given an earlier duplicate that is still pending
+                const actions = [failureAction('1'), failureAction('2', {pendingAction: CONST.RED_BRICK_ROAD_PENDING_ACTION.ADD}), failureAction('3'), failureAction('4')];
+                // When constructing their presentation
+                const state = getSystemMessageDisplayState(actions, new Set());
+                // Then the pending duplicate stays visible and only the remaining interior duplicate collapses
+                expect(state.displayReportActions.map((action) => action.reportActionID)).toEqual(['1', '2', '3', '4']);
+                expect([...state.runsByAnchorReportActionID.keys()]).toEqual(['3']);
+                expect(state.runsByAnchorReportActionID.get('3')?.reportActionIDs).toEqual(['3']);
+            });
         });
     });
 });

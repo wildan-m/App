@@ -38,7 +38,7 @@ import type {NullishDeep, OnyxCollection, OnyxEntry, OnyxKey, OnyxUpdate} from '
 import type {ValueOf} from 'type-fest';
 
 /* eslint-disable max-lines */
-import {format, parseJSON} from 'date-fns';
+import {format} from 'date-fns';
 import {fastMerge, Str} from 'expensify-common';
 import clone from 'lodash/clone';
 import isEmpty from 'lodash/isEmpty';
@@ -97,10 +97,10 @@ type MemberChangeMessageRoomReferenceElement = {
 type MemberChangeMessageElement = MessageTextElement | MemberChangeMessageUserMentionElement | MemberChangeMessageRoomReferenceElement;
 
 type SystemMessageRun = {
-    /** IDs of every canonical action represented by this run, in chronological order. */
+    /** IDs of the hidden interior actions represented by this collapsed segment, in chronological order. */
     reportActionIDs: string[];
 
-    /** Oldest action supplies the normal actor header and timestamp in either list direction. */
+    /** Oldest hidden action supplies the normal actor header and timestamp in either list direction. */
     earliestReportAction: ReportAction;
 
     /** Whether every member action is currently present in the displayed action list. */
@@ -701,24 +701,46 @@ function isSystemMessageAction(reportAction: OnyxInputOrEntry<ReportAction>): re
 }
 
 /**
- * Whether a system message may be hidden inside an expandable run.
+ * Whether a system message carries pending, error, Explain, or thread feedback the user may still need.
+ * Such an action always stays visible, even inside a collapsible group.
+ */
+function hasSystemMessageAttentionFeedback(reportAction: ReportAction): boolean {
+    return !!reportAction.pendingAction || !!reportAction.error || !isEmpty(reportAction.errors) || hasReasoning(reportAction) || !!reportAction.childVisibleActionCount;
+}
+
+/**
+ * A stable identity for an exempt notice: the action type, its meaningful payload and its rendered text,
+ * ignoring timestamps and identifiers. Consecutive exempt notices sharing an identity are duplicates, and
+ * only the last duplicate of a series keeps its protection from collapsing.
+ */
+function getExemptSystemMessageIdentity(reportAction: ReportAction): string {
+    return JSON.stringify([reportAction.actionName, getOriginalMessage(reportAction) ?? null, getReportActionMessageText(reportAction)], (stringifyKey, value: unknown) => {
+        // Volatile fields never describe what the notice says or which entity it is about.
+        if (stringifyKey === 'lastModified' || stringifyKey === 'created') {
+            return undefined;
+        }
+        // Serialize nested objects with sorted keys so field order cannot break identity comparisons.
+        if (value && typeof value === 'object' && !Array.isArray(value)) {
+            const entries: Array<[string, unknown]> = Object.entries(value);
+            return Object.fromEntries(entries.sort(([first], [second]) => (first < second ? -1 : 1)));
+        }
+        return value;
+    });
+}
+
+/**
+ * Whether a system message may be hidden inside an expandable run unconditionally.
  * Error/status actions remain standalone so their feedback and recovery controls stay visible.
  */
 function isCollapsibleSystemMessageAction(reportAction: OnyxInputOrEntry<ReportAction>): reportAction is ReportAction {
-    return (
-        isSystemMessageAction(reportAction) &&
-        !reportAction.pendingAction &&
-        !reportAction.error &&
-        isEmpty(reportAction.errors) &&
-        !hasReasoning(reportAction) &&
-        !reportAction.childVisibleActionCount &&
-        !NON_COLLAPSIBLE_SYSTEM_MESSAGE_ACTION_TYPES.has(reportAction.actionName)
-    );
+    return isSystemMessageAction(reportAction) && !hasSystemMessageAttentionFeedback(reportAction) && !NON_COLLAPSIBLE_SYSTEM_MESSAGE_ACTION_TYPES.has(reportAction.actionName);
 }
 
 /**
  * Creates a displayed report-action list while retaining a lookup from every canonical action to its rendered row.
- * A run stays expanded when pagination extends it as long as any prior member ID remains in expandedReportActionIDs.
+ * Consecutive same-actor system messages group regardless of elapsed time: the first and last members of a group
+ * stay visible and only interior members collapse, as expandable segments split around members that must stay visible.
+ * A segment stays expanded when pagination extends it as long as any prior member ID remains in expandedReportActionIDs.
  */
 function getSystemMessageDisplayState(
     reportActions: ReportAction[],
@@ -729,7 +751,7 @@ function getSystemMessageDisplayState(
     const runsByAnchorReportActionID = new Map<string, SystemMessageRun>();
     const reportActionIDToDisplayIndex = new Map<string, number>();
     const forcedExpandedIDs = new Set(forceExpandedReportActionIDs.filter(Boolean));
-    // Build the same oldest-first, bounded runs for the ascending and inverted audit lists.
+    // Build the same oldest-first groups for the ascending and inverted audit lists.
     // CREATED is always logically oldest, even when its timestamp is later than other actions.
     const firstAction = reportActions.at(0);
     const lastAction = reportActions.at(-1);
@@ -741,6 +763,30 @@ function getSystemMessageDisplayState(
         displayReportActions.push(reportAction);
     };
 
+    const emitCollapsedSegment = (segmentActions: ReportAction[]) => {
+        const earliestSegmentAction = segmentActions.at(0);
+        if (!earliestSegmentAction) {
+            return;
+        }
+        const reportActionIDs = segmentActions.map((segmentAction) => segmentAction.reportActionID);
+        const isExpanded = reportActionIDs.some((reportActionID) => expandedReportActionIDs.has(reportActionID) || forcedExpandedIDs.has(reportActionID));
+        const anchorAction = (isNewestFirst ? segmentActions.at(-1) : earliestSegmentAction) ?? earliestSegmentAction;
+        runsByAnchorReportActionID.set(anchorAction.reportActionID, {reportActionIDs, earliestReportAction: earliestSegmentAction, isExpanded});
+
+        if (isExpanded) {
+            for (const segmentAction of segmentActions) {
+                appendAction(segmentAction);
+            }
+            return;
+        }
+
+        const anchorDisplayIndex = displayReportActions.length;
+        displayReportActions.push(anchorAction);
+        for (const reportActionID of reportActionIDs) {
+            reportActionIDToDisplayIndex.set(reportActionID, anchorDisplayIndex);
+        }
+    };
+
     for (let index = 0; index < chronologicalActions.length;) {
         const reportAction = chronologicalActions.at(index);
         if (!reportAction) {
@@ -748,26 +794,19 @@ function getSystemMessageDisplayState(
             continue;
         }
 
-        // Database timestamps are UTC even when they omit the timezone suffix.
-        const earliestTime = parseJSON(reportAction.created).getTime();
         const actorAccountID = getReportActionActorAccountID(reportAction, undefined, undefined);
-        if (!isCollapsibleSystemMessageAction(reportAction) || !actorAccountID || !Number.isFinite(earliestTime)) {
+        if (!isSystemMessageAction(reportAction) || !actorAccountID) {
             appendAction(reportAction);
             index++;
             continue;
         }
 
+        // A group ends only when the attributed identity changes or a non-system row appears — elapsed time never ends it.
         let runEndIndex = index + 1;
         while (runEndIndex < chronologicalActions.length) {
             const nextAction = chronologicalActions.at(runEndIndex);
-            if (!isCollapsibleSystemMessageAction(nextAction)) {
-                break;
-            }
-            const elapsedTime = parseJSON(nextAction.created).getTime() - earliestTime;
             if (
-                !Number.isFinite(elapsedTime) ||
-                elapsedTime < 0 ||
-                elapsedTime > CONST.REPORT.ACTIONS.MAX_SYSTEM_MESSAGE_COLLAPSE_TIME ||
+                !isSystemMessageAction(nextAction) ||
                 Number(getReportActionActorAccountID(nextAction, undefined, undefined)) !== Number(actorAccountID) ||
                 getDelegateAccountIDFromReportAction(nextAction) !== getDelegateAccountIDFromReportAction(reportAction) ||
                 getHumanAgentAccountIDFromReportAction(nextAction) !== getHumanAgentAccountIDFromReportAction(reportAction) ||
@@ -779,26 +818,48 @@ function getSystemMessageDisplayState(
         }
 
         const runActions = chronologicalActions.slice(index, runEndIndex);
-        if (runActions.length === 1) {
-            appendAction(reportAction);
+        if (runActions.length <= 2) {
+            for (const runAction of runActions) {
+                appendAction(runAction);
+            }
             index = runEndIndex;
             continue;
         }
 
-        const reportActionIDs = runActions.map((action) => action.reportActionID);
-        const isExpanded = reportActionIDs.some((reportActionID) => expandedReportActionIDs.has(reportActionID) || forcedExpandedIDs.has(reportActionID));
-        const anchorAction = (isNewestFirst ? runActions.at(-1) : reportAction) ?? reportAction;
-        runsByAnchorReportActionID.set(anchorAction.reportActionID, {reportActionIDs, earliestReportAction: reportAction, isExpanded});
-
-        if (isExpanded) {
-            for (const runAction of runActions) {
-                appendAction(runAction);
+        // Boundaries and attention feedback always stay visible. An exempt notice stays visible too, unless the very
+        // next member is an identical exempt duplicate — then only the last duplicate of that series keeps protection.
+        const protectedMemberFlags = runActions.map((runAction, memberIndex) => {
+            if (memberIndex === 0 || memberIndex === runActions.length - 1) {
+                return true;
             }
-        } else {
-            const anchorDisplayIndex = displayReportActions.length;
-            displayReportActions.push(anchorAction);
-            for (const reportActionID of reportActionIDs) {
-                reportActionIDToDisplayIndex.set(reportActionID, anchorDisplayIndex);
+            if (hasSystemMessageAttentionFeedback(runAction)) {
+                return true;
+            }
+            if (!NON_COLLAPSIBLE_SYSTEM_MESSAGE_ACTION_TYPES.has(runAction.actionName)) {
+                return false;
+            }
+            const nextRunAction = runActions.at(memberIndex + 1);
+            const isDuplicateOfNext =
+                !!nextRunAction &&
+                NON_COLLAPSIBLE_SYSTEM_MESSAGE_ACTION_TYPES.has(nextRunAction.actionName) &&
+                getExemptSystemMessageIdentity(nextRunAction) === getExemptSystemMessageIdentity(runAction);
+            return !isDuplicateOfNext;
+        });
+
+        let segmentStartIndex = -1;
+        for (let memberIndex = 0; memberIndex < runActions.length; memberIndex++) {
+            const runAction = runActions.at(memberIndex);
+            if (!runAction) {
+                continue;
+            }
+            if (protectedMemberFlags.at(memberIndex)) {
+                if (segmentStartIndex >= 0) {
+                    emitCollapsedSegment(runActions.slice(segmentStartIndex, memberIndex));
+                    segmentStartIndex = -1;
+                }
+                appendAction(runAction);
+            } else if (segmentStartIndex < 0) {
+                segmentStartIndex = memberIndex;
             }
         }
 
